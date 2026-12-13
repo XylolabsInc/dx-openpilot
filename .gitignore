@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+*.dxnn
+*.onnx
+*.npz
+*.bin
+*.hevc
+dx_eval_runner
+dx_closed_loop
+out_*/
+models_*/

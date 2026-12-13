@@ -1,0 +1,19 @@
+Third-Party Notices and Attribution
+
+1. Upstream Models
+   Source: commaai/openpilot (master / v0.11.2), MIT License
+   Repository: https://github.com/commaai/openpilot
+   - openpilot/selfdrive/modeld/models/driving_supercombo.onnx
+     Size: 69,699,272 bytes
+     SHA-256: 962396e7909556af6a9c7bfb7ad6db01a8d2c8da0760379eb71efda004cb3548
+   - openpilot/selfdrive/modeld/models/dmonitoring_model.onnx
+     Size: 7,844,470 bytes
+     SHA-256: 107163fb8f7846310db4e4b1a2354dd9cd19ef707647463225c8049c3b5c2af0
+
+2. Calibration and Evaluation Data
+   Public comma.ai openpilot CI driving segments hosted on commadataci
+   (Tesla Model Y, Rivian R1, RAM 1500 for calibration; Kia EV6 held out for evaluation).
+
+3. Compiler and Runtime Toolchain
+   Compiled with DEEPX DX-COM v2.5.1 (DEEPX-AI/dx-compiler) targeting DEEPX DX-M1
+   and executed on DEEPX DX-RT v3.5.0 with M1 firmware v2.7.6 and driver v2.7.0.

@@ -1,0 +1,70 @@
+{
+  "repo_id": "Xylolabs/openpilot-v0.11.2-DX-M1",
+  "upstream": {
+    "repository": "https://github.com/commaai/openpilot",
+    "version": "v0.11.2",
+    "license": "MIT",
+    "models": {
+      "driving_supercombo.onnx": {
+        "bytes": 69699272,
+        "sha256": "962396e7909556af6a9c7bfb7ad6db01a8d2c8da0760379eb71efda004cb3548",
+        "params": 34297971,
+        "opset": 20
+      },
+      "dmonitoring_model.onnx": {
+        "bytes": 7844470,
+        "sha256": "107163fb8f7846310db4e4b1a2354dd9cd19ef707647463225c8049c3b5c2af0",
+        "params": 3617088,
+        "opset": 20
+      }
+    }
+  },
+  "toolchain": {
+    "compiler": "dx-com==2.5.1",
+    "runtime": "DX-RT v3.5.0",
+    "driver": "dxrt-driver v2.7.0",
+    "firmware": "v2.7.6",
+    "target_hardware": "DEEPX DX-M1 (M.2, PCIe Gen3 x4, 3.92 GiB LPDDR5)"
+  },
+  "artifacts": [
+    {
+      "filename": "driving_supercombo_iqr300.dxnn",
+      "source_model": "driving_supercombo.onnx",
+      "bytes": 96501370,
+      "sha256": "c5aa414cacd53b63278b3409acb18a05eadd0b2c1c798be9c253e3cdfee9ca90",
+      "precision": "INT8",
+      "opt_level": 1,
+      "calibration_method": "iqr",
+      "calibration_samples": 300,
+      "npu_nodes": 420,
+      "cpu_nodes": 0,
+      "npu_dram_bytes": 210673344
+    },
+    {
+      "filename": "driving_supercombo_minmax300.dxnn",
+      "source_model": "driving_supercombo.onnx",
+      "bytes": 96501373,
+      "sha256": "92baa15f6ccc94009dc269bcee94f079ef0951fefc11cad11830942461003a8a",
+      "precision": "INT8",
+      "opt_level": 1,
+      "calibration_method": "minmax",
+      "calibration_samples": 300,
+      "npu_nodes": 420,
+      "cpu_nodes": 0,
+      "npu_dram_bytes": 210673344
+    },
+    {
+      "filename": "dmonitoring_model_ema300.dxnn",
+      "source_model": "dmonitoring_model.onnx",
+      "bytes": 4159474,
+      "sha256": "c9a7beb391c1436f80f6a007a5ff3db280fb3e71717d882d7f71c6dc26e25f2a",
+      "precision": "INT8",
+      "opt_level": 1,
+      "calibration_method": "ema",
+      "calibration_samples": 300,
+      "npu_nodes": 248,
+      "cpu_nodes": 0,
+      "npu_dram_bytes": 170020032
+    }
+  ]
+}
