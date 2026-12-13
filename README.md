@@ -2,6 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/xylolabs-lockup-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/xylolabs-lockup.svg">
   <img class="mx-auto" alt="Xylolabs" src="assets/xylolabs-lockup.svg" width="256" height="40">
 </picture>
 
@@ -9,76 +10,77 @@
 
 </div>
 
-ONNX graph preparation, calibration builders, and C++ `DX-RT` runners for `commaai/openpilot` v0.11.2 on DEEPX DX-M1 (`DX-COM v2.5.1`, `DX-RT v3.5.0`).
+These INT8 models run openpilot driving and driver monitoring on the DEEPX DX-M1. Each binary runs as one NPU graph with no CPU fallback.
 
-[Weights (Hugging Face)](https://huggingface.co/Xylolabs/openpilot-v0.11.2-DX-M1) · [Benchmarks](BENCHMARKS.md) · [Manifest](MANIFEST.json) · [dxm1-open-runtime](https://github.com/XylolabsInc/dxm1-open-runtime) · [Cross-NPU data](https://github.com/XylolabsInc/npu-benchmarks)
+[Weights](https://huggingface.co/Xylolabs/openpilot-DX-M1) · [Benchmarks](BENCHMARKS.md) · [Manifest](MANIFEST.json) · [Open runtime](https://github.com/XylolabsInc/dxm1-open-runtime) · [Cross-NPU data](https://github.com/XylolabsInc/npu-benchmarks)
 
-## Latency
+**For offline evaluation only.** Light-speed 2, Flip Flop, MD v3, Mountain Dew and Cinque v3 produced the same low agreement with FP16 on the EV6 route. Their shared binary scored 0.807546 cosine, with 9.49 m longitudinal and 0.211 m lateral MAE over 0-3 s. Do not use these builds to control a vehicle.
 
-DX-M1 M.2 PCIe Gen3 x4, 3.92 GiB LPDDR5, 3 cores @ 1000 MHz, FW `v2.7.6`, `DX-RT v3.5.0`, driver `v2.7.0`; 10 warmup, 100 single / 200 async loops.
+## Models
 
-| Binary | Partition | NPU DRAM | NPU Compute | E2E Latency | Single FPS | Async FPS | Temp |
-|---|---|---:|---:|---:|---:|---:|---:|
-| `driving_supercombo_iqr300.dxnn` (92.03 MiB) | 420/420 NPU (0 CPU) | 200.9 MB | 6.99 ms | 11.67 ms | 85.46 | 240.61 | 46-50 C |
-| `driving_supercombo_minmax300.dxnn` (92.03 MiB) | 420/420 NPU (0 CPU) | 200.9 MB | 7.00 ms | 11.97 ms med (closed-loop) | 82.15 | 239.04 | 50 C |
-| `dmonitoring_model_ema300.dxnn` (3.97 MiB) | 248/248 NPU (0 CPU) | 162.1 MB | 1.31 ms | 12.01 ms | 83.17 | 134.05 | 46-50 C |
+| Model Codename | Task | Upstream date | Commit | DXNN | Single FPS | Async FPS | EV6 cosine |
+|---|---|---|---|---|---:|---:|---:|
+| Springbock | Driving | 2026-12-09 | [`83fa09bf8b`](https://github.com/commaai/openpilot/commit/83fa09bf8b2979aed56d5e638e4a0d2d3c0aadb8) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DX-M1/resolve/main/driving/springbock/driving_springbock_iqr300.dxnn) | 77.01 | 240.51 | 0.997109 |
+| Springbock | Driving | 2026-12-09 | [`83fa09bf8b`](https://github.com/commaai/openpilot/commit/83fa09bf8b2979aed56d5e638e4a0d2d3c0aadb8) | [MinMax-300](https://huggingface.co/Xylolabs/openpilot-DX-M1/resolve/main/driving/springbock/springbock_minmax300.dxnn) | 83.46 | 240.55 | 0.997062 |
+| Crumbly Cheddar | Driving | 2026-11-25 | [`c162fdcc02`](https://github.com/commaai/openpilot/commit/c162fdcc02927c17610716ef47fbd57fc9db0e10) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DX-M1/resolve/main/driving/crumbly-cheddar/driving_crumbly-cheddar_iqr300.dxnn) | 77.01 | 240.51 | 0.997109 |
+| Smoked Cheddar | Driving | 2026-11-24 | [`e170f08049`](https://github.com/commaai/openpilot/commit/e170f08049b4d91f595a0a11378b0cf030f3afb1) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DX-M1/resolve/main/driving/smoked-cheddar/driving_smoked-cheddar_iqr300.dxnn) | 83.59 | 240.44 | 0.997175 |
+| Fairy Tale | Driving | 2026-11-22 | [`af90646a4a`](https://github.com/commaai/openpilot/commit/af90646a4a02a93ab48d34a3fc017a9414ac79b9) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DX-M1/resolve/main/driving/fairy-tale/driving_fairy-tale_iqr300.dxnn) | 83.19 | 240.86 | 0.991358 |
+| Light-speed 2 | Driving | 2026-11-05 | [`b92fc48286`](https://github.com/commaai/openpilot/commit/b92fc4828664f8767bce5e92f1630ed319cbe509) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DX-M1/resolve/main/driving/light-speed-2/driving_light-speed-2_iqr300.dxnn) | 102.55 | 329.00 | 0.807546 |
+| Flip Flop | Driving | 2026-10-24 | [`9fba666fd4`](https://github.com/commaai/openpilot/commit/9fba666fd485983b5849dfc62550fa1fd37fe338) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DX-M1/resolve/main/driving/flip-flop/driving_flip-flop_iqr300.dxnn) | 102.55 | 329.00 | 0.807546 |
+| MD v3 | Driving | 2026-10-14 | [`1e219d7785`](https://github.com/commaai/openpilot/commit/1e219d7785cfb7b7343c7f2366347fc86e7ce5f2) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DX-M1/resolve/main/driving/md-v3/driving_md-v3_iqr300.dxnn) | 102.55 | 329.00 | 0.807546 |
+| Mountain Dew | Driving | 2026-10-10 | [`6f4c0faf1f`](https://github.com/commaai/openpilot/commit/6f4c0faf1f85132734e94aa39c67143f823b9324) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DX-M1/resolve/main/driving/mountain-dew/driving_mountain-dew_iqr300.dxnn) | 102.55 | 329.00 | 0.807546 |
+| Cinque v3 | Driving | 2026-09-18 | [`c6d13eb723`](https://github.com/commaai/openpilot/commit/c6d13eb723e0f6eee47ea7d56e47a700fba21380) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DX-M1/resolve/main/driving/cinque-v3/driving_cinque-v3_iqr300.dxnn) | 102.55 | 329.00 | 0.807546 |
+| Super Leicht 2 | Driver monitoring | 2026-11-16 | [`f14f4ca608`](https://github.com/commaai/openpilot/commit/f14f4ca60869cbef5cc3717e0055738917f0d6e9) | [EMA-300](https://huggingface.co/Xylolabs/openpilot-DX-M1/resolve/main/dmonitoring/super-leicht-2/dmonitoring_super-leicht-2_ema300.dxnn) | 76.76 | 130.20 | 0.991424 |
+| Super Leicht | Driver monitoring | 2026-09-19 | [`5ae0da0e46`](https://github.com/commaai/openpilot/commit/5ae0da0e465a21cb32b07eac0a987c24b2b7945e) | [EMA-300](https://huggingface.co/Xylolabs/openpilot-DX-M1/resolve/main/dmonitoring/super-leicht/dmonitoring_super-leicht_ema300.dxnn) | 75.82 | 133.09 | 0.991083 |
+| Le Mans GT3 | Driver monitoring | 2026-02-27 | [`04dcdf46bc`](https://github.com/commaai/openpilot/commit/04dcdf46bc7c3d84f8a20f6e81cfb5b38dab8689) | [EMA-300](https://huggingface.co/Xylolabs/openpilot-DX-M1/resolve/main/dmonitoring/le-mans-gt3/dmonitoring_le-mans-gt3_ema300.dxnn) | 78.57 | 124.62 | 0.988466 |
 
-Sequential runtime for both models is 23.69 ms (50 ms budget at 20 Hz) using 363 MB NPU DRAM (9.0% of 3.92 GiB).
+Springbock and Crumbly Cheddar share one ONNX file. Light-speed 2, Flip Flop, MD v3, Mountain Dew and Cinque v3 share another. Each group uses one IQR binary and one set of measurements across its download paths.
 
-## Accuracy
+## Inputs
 
-Live DX-M1 INT8 outputs on a held-out Kia EV6 comma 3X route (1928x1208) vs FP16 ONNX Runtime. Calibration used 300 frames from Tesla Model Y, Rivian R1, and RAM 1500 routes. Full ablations are in [BENCHMARKS.md](BENCHMARKS.md).
+Driving uses normalized road and wide-camera frames, desire and feature histories, and traffic convention. Only the 33-step DXNN graphs consume `action_t`. Normalize the 24 image channels with `(pixels - 127.5) / 63.75`.
 
-| Binary & Test | Raw Cos | Key Metrics vs FP16 ONNX |
-|---|---:|---|
-| `driving_supercombo_iqr300.dxnn` (30 frames) | 0.99711 | `plan` cos 0.99837; 0-3s path MAE 0.322 m x / 0.060 m y; ego vel MAE 0.408 m/s; `lead` cos 0.99922; `lane_lines` y MAE 0.599 m; `road_edges` y MAE 0.739 m |
-| `driving_supercombo_minmax300.dxnn` (30 frames) | 0.99706 | `plan` cos 0.99831; 0-3s path MAE 0.314 m x / 0.062 m y; ego vel MAE 0.396 m/s; `lead` cos 0.99921; `lane_lines` y MAE 0.655 m; `road_edges` y MAE 0.768 m |
-| `driving_supercombo_minmax300.dxnn` (200-frame closed-loop) | 0.99401 | Self-fed `hidden_state` & `action` (frames 140-199): `plan` cos 0.99711; 0-3s MAE 0.673 m x / 0.065 m y; ego vel 12.71 vs 12.75 m/s; frame 199 cos 0.99406 |
-| `dmonitoring_model_ema300.dxnn` (30 frames) | 0.99142 | `face_descs` cos 0.99987; orient MAE 1.28 deg; pos MAE 0.0029; `face_prob` MAE 0.0033; `left_eye` MAE 0.0091; `sleep_prob` MAE 0.0003 |
+| Driving models | Desire history | Feature history | Output width |
+|---|---|---|---:|
+| Springbock, Crumbly Cheddar, Smoked Cheddar, Fairy Tale | `[1,33,8]` | `[1,32,1,512]` | 2580 |
+| Light-speed 2, Flip Flop, MD v3, Mountain Dew, Cinque v3 | `[1,25,8]` | `[1,24,512]` | 2576 |
 
-## Files
+Driver monitoring takes a 4×4 space-to-depth luma image in `[1,16,240,360]` and a `[1,3]` calibration vector. Super Leicht 2 and Super Leicht return 553 values. Le Mans GT3 returns 551.
 
-| File | Role |
-|---|---|
-| `prepare_models.py` | FP16-to-FP32 conversion and ONNX rewrites for 100% NPU partitioning |
-| `build_comma_datasets.py` | Comma 3X HEVC decoding and FP32 rollout dataset builder |
-| `compile_dxnn.py` | Multi-input `dx_com.compile()` driver (`opt_level=1`) |
-| `dx_eval_runner.cpp` | Single-frame `DX-RT` evaluation runner |
-| `dx_closed_loop.cpp` | 20 Hz closed-loop `DX-RT` runner with host state ring buffers |
-| `score_accuracy.py` | Per-head DX-M1 vs FP16/FP32 ONNX Runtime scorer |
-| `MANIFEST.json` | Artifact sizes, SHA-256 checksums, and toolchain versions |
+## Build and evaluate
 
-## Usage
-
-```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install dx-com==2.5.1 onnx onnxruntime numpy opencv-python av
-
-mkdir -p models_raw models_dxm1
-curl -fsSL -o models_raw/driving_supercombo.onnx \
-  https://media.githubusercontent.com/media/commaai/openpilot/master/openpilot/selfdrive/modeld/models/driving_supercombo.onnx
-curl -fsSL -o models_raw/dmonitoring_model.onnx \
-  https://media.githubusercontent.com/media/commaai/openpilot/master/openpilot/selfdrive/modeld/models/dmonitoring_model.onnx
-
-python3 prepare_models.py --src-dir models_raw --out-dir models_dxm1
-python3 build_comma_datasets.py --route-dir ./comma_route --dxm1-onnx models_dxm1/driving_supercombo_dxm1.onnx --out-npz ./calib_driving.npz
-python3 compile_dxnn.py --model-type driving --onnx models_dxm1/driving_supercombo_dxm1.onnx --calib-npz ./calib_driving.npz --method iqr --opt-level 1 --out-dir ./out_driving
-python3 compile_dxnn.py --model-type dmonitoring --onnx models_dxm1/dmonitoring_model_dxm1.onnx --calib-npz ./calib_dm.npz --method ema --opt-level 1 --out-dir ./out_dm
-```
-
-Build and run on a DX-M1 host (`DX-RT v3.5.0`):
+Use Python with ONNX, ONNX Runtime, NumPy, OpenCV, PyAV and DX-COM 2.5.1. Put the original ONNX file in `raw/` and verify its SHA-256 against `MANIFEST.json`. The example uses Springbock and four local comma 3X segments listed in [Benchmarks](BENCHMARKS.md).
 
 ```bash
-export DXROOT=/path/to/dxrt-install
-g++ -O2 -std=c++17 dx_eval_runner.cpp -I"$DXROOT/include" -L"$DXROOT/lib" -Wl,-rpath,"$DXROOT/lib" -ldxrt -o dx_eval_runner
-g++ -O2 -std=c++17 dx_closed_loop.cpp -I"$DXROOT/include" -L"$DXROOT/lib" -Wl,-rpath,"$DXROOT/lib" -ldxrt -o dx_closed_loop
-
-"$DXROOT/bin/dxrun" -m driving_supercombo_iqr300.dxnn -s -v -l 100 -w 10
-"$DXROOT/bin/dxrun" -m driving_supercombo_iqr300.dxnn -b -v -l 200 -w 10
-./dx_eval_runner driving_supercombo_iqr300.dxnn ./eval_inputs 30 ./eval_outputs
-python3 score_accuracy.py --model-type driving --orig-onnx models_raw/driving_supercombo.onnx --eval-npz ./eval_ev6.npz --dx-out-dir ./eval_outputs
+python3 prepare_models.py --src-dir raw --out-dir prepared
+model=prepared/driving_supercombo_dxm1.onnx
+python3 build_comma_datasets.py --route-dir tesla rivian ram \
+  --dxm1-onnx "$model" --out-npz calib.npz
+python3 compile_dxnn.py --model-type driving --onnx "$model" \
+  --calib-npz calib.npz --method iqr --opt-level 1 --out-dir compiled
+python3 build_comma_datasets.py --route-dir ev6 --dxm1-onnx "$model" \
+  --orig-fp16-onnx raw/driving_supercombo.onnx --n-frames 209 \
+  --start 150 --stop 210 --step 2 --out-npz ev6.npz --input-dir inputs
 ```
+
+For driver monitoring, pass `--model-type dmonitoring` to the dataset builder and compiler, select `dmonitoring_model.onnx` and `dmonitoring_model_dxm1.onnx`, and compile with `--method ema`. The cabin builder uses the requested sample count and takes every 30th evaluation frame from frame zero.
+
+Set `DXROOT` to the DX-RT installation directory. Run the following commands on the DX-M1 system.
+
+```bash
+g++ -O2 -std=c++17 dx_eval_runner.cpp -I"$DXROOT/include" \
+  -L"$DXROOT/lib" -Wl,-rpath,"$DXROOT/lib" -ldxrt -o dx_eval_runner
+binary=compiled/driving_supercombo_dxm1.dxnn
+"$DXROOT/bin/dxrun" -m "$binary" -s -v -l 100 -w 10
+"$DXROOT/bin/dxrun" -m "$binary" -b -v -l 200 -w 10
+mkdir -p outputs
+./dx_eval_runner "$binary" inputs 30 outputs
+python3 score_accuracy.py --model-type driving --orig-onnx raw/driving_supercombo.onnx \
+  --eval-npz ev6.npz --dx-out-dir outputs
+```
+
+The optional `dx_closed_loop.cpp` runner requires a 2580-value output with an action head.
 
 ## License
 
-MIT ([LICENSE](LICENSE), [NOTICE](NOTICE)).
+[MIT](LICENSE) · [Attribution](NOTICE)

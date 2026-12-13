@@ -47,6 +47,10 @@ int main(int argc, char** argv) {
         std::map<std::string, void*> feed_map;
         for (size_t k = 0; k < in_tensors.size(); ++k) {
             storage[k] = read_file(in_dir + "/" + in_tensors[k].name() + "_" + std::to_string(i) + ".bin");
+            if (storage[k].size() != in_tensors[k].size_in_bytes()) {
+                std::cerr << "Wrong input size for " << in_tensors[k].name() << "\n";
+                return 2;
+            }
             feed_map[in_tensors[k].name()] = storage[k].data();
         }
         if (i == 0) {

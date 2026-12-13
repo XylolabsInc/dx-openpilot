@@ -11,38 +11,6 @@ import numpy as np
 import onnx
 
 
-def safe_exp(x: np.ndarray) -> np.ndarray:
-    return np.exp(np.clip(x, -np.inf, 11.0))
-
-
-def sigmoid(x: np.ndarray) -> np.ndarray:
-    return 1.0 / (1.0 + safe_exp(-x))
-
-
-def softmax(x: np.ndarray, axis: int = -1) -> np.ndarray:
-    y = x - np.max(x, axis=axis, keepdims=True)
-    e = safe_exp(y)
-    return e / np.sum(e, axis=axis, keepdims=True)
-
-
-def parse_mdn(raw: np.ndarray, in_n: int, out_n: int, out_shape: tuple[int, ...]) -> np.ndarray:
-    r = raw.reshape((raw.shape[0], max(in_n, 1), -1))
-    n_vals = (r.shape[2] - out_n) // 2
-    mu = r[:, :, :n_vals]
-    if in_n > 1:
-        w = np.zeros((r.shape[0], in_n, out_n), dtype=r.dtype)
-        for i in range(out_n):
-            w[:, :, i - out_n] = softmax(r[:, :, i - out_n], axis=-1)
-        out = np.zeros((r.shape[0], out_n, n_vals), dtype=r.dtype)
-        for f in range(w.shape[0]):
-            for h in range(out_n):
-                best = int(np.argmax(w[f, :, h]))
-                out[f, h] = mu[f, best]
-        shape = (r.shape[0], out_n) + out_shape if out_n > 1 else (r.shape[0],) + out_shape
-        return out.reshape(shape)
-    return mu.reshape((r.shape[0],) + out_shape)
-
-
 def cos_sim(a: np.ndarray, b: np.ndarray) -> float:
     x, y = a.ravel().astype(np.float64), b.ravel().astype(np.float64)
     return float(np.dot(x, y) / (np.linalg.norm(x) * np.linalg.norm(y) + 1e-12))
@@ -56,41 +24,35 @@ def load_slices(orig_onnx: Path) -> dict[str, slice]:
     raise ValueError(f"Missing output_slices metadata in {orig_onnx}")
 
 
-def score_driving(dx: np.ndarray, ref32: np.ndarray, ref16: np.ndarray | None, slices: dict[str, slice]) -> None:
-    print(f"Driving [{dx.shape}]: finite={np.all(np.isfinite(dx))}")
-    print(f"  vs FP32: cos={cos_sim(dx, ref32):.6f}, mae={np.abs(dx - ref32).mean():.5f}, rmse={np.sqrt(((dx - ref32) ** 2).mean()):.5f}")
-    if ref16 is not None:
-        print(f"  vs FP16: cos={cos_sim(dx, ref16):.6f}, mae={np.abs(dx - ref16).mean():.5f}, rmse={np.sqrt(((dx - ref16) ** 2).mean()):.5f}")
-
-    plan_dx = parse_mdn(dx[:, slices["plan"]], 5, 1, (33, 15))
-    plan_ref = parse_mdn(ref32[:, slices["plan"]], 5, 1, (33, 15))
-    ll_dx = parse_mdn(dx[:, slices["lane_lines"]], 0, 0, (4, 33, 2))
-    ll_ref = parse_mdn(ref32[:, slices["lane_lines"]], 0, 0, (4, 33, 2))
-    re_dx = parse_mdn(dx[:, slices["road_edges"]], 0, 0, (2, 33, 2))
-    re_ref = parse_mdn(ref32[:, slices["road_edges"]], 0, 0, (2, 33, 2))
-    lead_dx = parse_mdn(dx[:, slices["lead"]], 2, 3, (6, 4))
-    lead_ref = parse_mdn(ref32[:, slices["lead"]], 2, 3, (6, 4))
-    lp_dx = sigmoid(dx[:, slices["lead_prob"]])
-    lp_ref = sigmoid(ref32[:, slices["lead_prob"]])
-
-    pe = plan_dx[:, :, :3] - plan_ref[:, :, :3]
-    ve = plan_dx[:, 0, 3] - plan_ref[:, 0, 3]
-    print(f"  plan cos={cos_sim(dx[:, slices['plan']], ref32[:, slices['plan']]):.6f}, 0..3s x_mae={np.abs(pe[:, :17, 0]).mean():.3f}m, y_mae={np.abs(pe[:, :17, 1]).mean():.3f}m")
-    print(f"  0..10s x_mae={np.abs(pe[:, :, 0]).mean():.3f}m, y_mae={np.abs(pe[:, :, 1]).mean():.3f}m, ego_v mae={np.abs(ve).mean():.3f} m/s")
-    print(f"  lane_lines y_mae={np.abs(ll_dx[..., 0] - ll_ref[..., 0]).mean():.3f}m, road_edges y_mae={np.abs(re_dx[..., 0] - re_ref[..., 0]).mean():.3f}m")
-    print(f"  lead cos={cos_sim(dx[:, slices['lead']], ref32[:, slices['lead']]):.6f}, x0_mae={np.abs(lead_dx[:, 0, 0, 0] - lead_ref[:, 0, 0, 0]).mean():.3f}m, v0_mae={np.abs(lead_dx[:, 0, 0, 2] - lead_ref[:, 0, 0, 2]).mean():.3f} m/s, prob_mae={np.abs(lp_dx - lp_ref).mean():.4f}")
-
-
-def score_dmonitoring(dx: np.ndarray, ref32: np.ndarray, ref16: np.ndarray | None, slices: dict[str, slice]) -> None:
-    print(f"DMonitoring [{dx.shape}]: finite={np.all(np.isfinite(dx))}")
-    print(f"  vs FP32: cos={cos_sim(dx, ref32):.6f}, mae={np.abs(dx - ref32).mean():.5f}")
-    if ref16 is not None:
-        print(f"  vs FP16: cos={cos_sim(dx, ref16):.6f}, mae={np.abs(dx - ref16).mean():.5f}")
-    fd_a, fd_b = dx[:, slices["face_descs_lhd"]], ref32[:, slices["face_descs_lhd"]]
-    print(f"  face_descs_lhd cos={cos_sim(fd_a, fd_b):.5f}, orient_mae={np.degrees(np.abs(fd_a[:, :3] - fd_b[:, :3]).mean()):.2f} deg, pos_mae={np.abs(fd_a[:, 3:5] - fd_b[:, 3:5]).mean():.4f}")
-    for k in ("face_prob_lhd", "left_eye_prob_lhd", "right_eye_prob_lhd", "left_blink_prob_lhd", "right_blink_prob_lhd", "sleep_prob_lhd"):
-        pa, pb = sigmoid(dx[:, slices[k]]), sigmoid(ref32[:, slices[k]])
-        print(f"  {k:22s}: prob_mae={np.abs(pa - pb).mean():.4f} (dx={pa.mean():.3f} vs ref={pb.mean():.3f})")
+def metrics(dx: np.ndarray, ref: np.ndarray, slices: dict[str, slice], model_type: str) -> dict[str, float]:
+    if dx.shape != ref.shape or not np.isfinite(dx).all() or not np.isfinite(ref).all():
+        raise ValueError("Expected matching finite DX-M1 and reference outputs")
+    result = {"cosine": cos_sim(dx, ref)}
+    if model_type == "driving":
+        plan = slices["plan"]
+        # Each output packs 33 x 15 means followed by the same number of log scales.
+        if dx[:, plan].shape[1] != 990:
+            raise ValueError("Expected a single trajectory with 990 plan values")
+        diff = (dx[:, plan] - ref[:, plan])[:, :495].reshape(-1, 33, 15)
+        times = 10 * (np.arange(33) / 32) ** 2
+        result["plan_cosine"] = cos_sim(dx[:, plan], ref[:, plan])
+        result["longitudinal_mae_m"] = float(np.abs(diff[:, times <= 3, 0]).mean())
+        result["lateral_mae_m"] = float(np.abs(diff[:, times <= 3, 1]).mean())
+        for key in ("lead", "lane_lines", "road_edges"):
+            a, b = dx[:, slices[key]], ref[:, slices[key]]
+            result[key + "_cosine"] = cos_sim(a, b)
+            if key != "lead":
+                result[key + "_y_mae_m"] = float(np.abs(a - b)[:, :a.shape[1] // 2:2].mean())
+    else:
+        face = slices["face_descs_lhd"]
+        result["face_cosine"] = cos_sim(dx[:, face], ref[:, face])
+        result["orientation_mae_deg"] = float(np.degrees(np.abs(dx[:, face] - ref[:, face])[:, :3].mean()))
+        for key in ("face_prob_lhd", "left_eye_prob_lhd", "right_eye_prob_lhd",
+                    "left_blink_prob_lhd", "right_blink_prob_lhd", "sleep_prob_lhd"):
+            if key in slices:
+                a, b = dx[:, slices[key]], ref[:, slices[key]]
+                result[key + "_mae"] = float(np.abs(np.tanh(a / 2) - np.tanh(b / 2)).mean() / 2)
+    return result
 
 
 def main() -> None:
@@ -107,10 +69,9 @@ def main() -> None:
     dx = np.stack([np.fromfile(args.dx_out_dir / f"outputs_{i}.bin", dtype=np.float32) for i in range(len(ref32))], axis=0)
     slices = load_slices(args.orig_onnx)
 
-    if args.model_type == "driving":
-        score_driving(dx, ref32, ref16, slices)
-    else:
-        score_dmonitoring(dx, ref32, ref16, slices)
+    for name, ref in (("FP16", ref16), ("FP32", ref32)):
+        if ref is not None:
+            print(name, metrics(dx, ref.astype(np.float32), slices, args.model_type))
 
 
 if __name__ == "__main__":

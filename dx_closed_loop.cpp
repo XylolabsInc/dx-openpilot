@@ -31,6 +31,11 @@ int main(int argc, char** argv) {
     opt.useORT = false;
     dxrt::InferenceEngine ie(model_path, opt);
 
+    const auto outputs = ie.GetOutputs();
+    if (outputs.size() != 1 || outputs[0].size_in_bytes() != 2580 * sizeof(float)) {
+        std::cerr << "This runner requires the 2580-value driving output with an action head.\n";
+        return 2;
+    }
     std::vector<float> imgs(img_elems, 0.0f);
     std::vector<float> desire_hist(33 * 8, 0.0f);
     std::vector<float> state_feat_q(128 * 512, 0.0f);

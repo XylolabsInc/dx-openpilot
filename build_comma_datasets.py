@@ -3,14 +3,11 @@
 from __future__ import annotations
 
 import argparse
-import base64
-import pickle
 from pathlib import Path
 
 import av
 import cv2
 import numpy as np
-import onnx
 import onnxruntime as ort
 
 
@@ -83,9 +80,15 @@ def rollout_driving(route_dir: Path, dxm1_onnx: Path, n_frames: int, keep_indice
     s_fp32 = ort.InferenceSession(str(dxm1_onnx), opts, providers=["CPUExecutionProvider"])
     s_fp16 = ort.InferenceSession(str(orig_fp16_onnx), opts, providers=["CPUExecutionProvider"]) if orig_fp16_onnx else None
 
+    shapes = {i.name: i.shape for i in s_fp32.get_inputs()}
+    history = shapes["desire_hist"][1]
+    legacy = history == 25
+    if history not in (25, 33):
+        raise ValueError(f"Unexpected history length {history}")
+    hidden = slice(1064, 1576) if legacy else slice(2066, 2578)
     state_img_q = np.zeros((2, 5, 6, 128, 256), dtype=np.uint8)
-    state_desire_q = np.zeros((132, 1, 8), dtype=np.float32)
-    state_feat_q = np.zeros((128, 1, 512), dtype=np.float32)
+    state_desire_q = np.zeros((4 * history, 1, 8), dtype=np.float32)
+    state_feat_q = np.zeros((4 * (history - 1), 1, 512), dtype=np.float32)
     traffic_conv = np.array([[1.0, 0.0]], dtype=np.float32)
     action_t = np.zeros((1, 2), dtype=np.float32)
 
@@ -105,15 +108,17 @@ def rollout_driving(route_dir: Path, dxm1_onnx: Path, n_frames: int, keep_indice
             desire[(step // 50) % 4 + 1] = 1.0
         next_desire_q = np.concatenate([state_desire_q[1:], desire.reshape(1, 1, 8)], axis=0)
         desire_hist = next_desire_q.reshape(-1, 4, 1, 8).max(axis=1).transpose(1, 0, 2).astype(np.float32)
-        feat_hist = state_feat_q[::4].transpose(1, 0, 2).reshape(1, 32, 1, 512).astype(np.float32)
+        feat_hist = state_feat_q[::4].transpose(1, 0, 2).reshape(shapes["feat_hist"]).astype(np.float32)
 
-        out_fp32 = s_fp32.run(None, {
+        feed = {
             "imgs": imgs_norm,
             "desire_hist": desire_hist,
             "feat_hist": feat_hist,
             "traffic_convention": traffic_conv,
-            "action_t": action_t,
-        })[0]
+        }
+        if not legacy:
+            feed["action_t"] = action_t
+        out_fp32 = s_fp32.run(None, feed)[0]
 
         if step in keep_set:
             saved["imgs"].append(imgs_24[0].astype(np.uint8))
@@ -136,15 +141,51 @@ def rollout_driving(route_dir: Path, dxm1_onnx: Path, n_frames: int, keep_indice
 
         state_img_q = next_img_q
         state_desire_q = next_desire_q
-        state_feat_q = np.concatenate([state_feat_q[1:], out_fp32[:, 2066:2578].reshape(1, 1, 512)], axis=0)
-        action_t = out_fp32[:, 2062:2064].copy()
+        state_feat_q = np.concatenate([state_feat_q[1:], out_fp32[:, hidden].reshape(1, 1, 512)], axis=0)
+        if not legacy:
+            action_t = out_fp32[:, 2062:2064].copy()
 
     return {k: np.stack(v, axis=0) for k, v in saved.items()}
 
 
+def cabin(route: Path, n: int, stride: int, prepared: Path, source: Path | None) -> dict[str, np.ndarray]:
+    frames = decode_yuv_frames(route / "dcamera.hevc", n, stride)
+    imgs = np.stack([warp_dm_luma(frame[0]) for frame in frames])
+    calib = np.random.default_rng(888 if source else 777).normal(0, 0.015, (n, 3)).astype(np.float32)
+    data = {"input_img": imgs, "calib": calib}
+    if source:
+        for key, path in (("ref_fp16", source), ("ref_fp32", prepared)):
+            opts = ort.SessionOptions()
+            opts.intra_op_num_threads = 4
+            session = ort.InferenceSession(str(path), opts, providers=["CPUExecutionProvider"])
+            values = []
+            for i in range(n):
+                if key == "ref_fp16":
+                    feed = {"input_img": imgs[i:i+1], "calib": calib[i:i+1]}
+                else:
+                    feed = {k: v[None] for k, v in dx_inputs(data, i).items()}
+                values.append(session.run(["outputs"], feed)[0][0].astype(np.float32))
+            data[key] = np.stack(values)
+    return data
+
+
+def dx_inputs(data: dict[str, np.ndarray], i: int) -> dict[str, np.ndarray]:
+    if "input_img" in data:
+        x = data["input_img"][i].astype(np.float32) / 255
+        x = x.reshape(960, 360, 4).transpose(1, 0, 2).reshape(360, 240, 16).transpose(2, 1, 0)
+        return {"img_s2d": np.ascontiguousarray(x), "calib": data["calib"][i]}
+    feed = {k: data[k][i] for k in ("desire_hist", "feat_hist", "action_t", "traffic_convention")}
+    if feed["desire_hist"].shape[0] == 25:
+        del feed["action_t"]
+    feed["imgs"] = (data["imgs"][i].astype(np.float32) - 127.5) / 63.75
+    return feed
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Build calibration/eval datasets from comma 3X HEVC routes.")
-    ap.add_argument("--route-dir", type=Path, required=True)
+    ap.add_argument("--route-dir", type=Path, required=True, nargs="+")
+    ap.add_argument("--model-type", choices=["driving", "dmonitoring"], default="driving")
+    ap.add_argument("--input-dir", type=Path, help="Write DX-RT input files for each sample")
     ap.add_argument("--dxm1-onnx", type=Path, required=True)
     ap.add_argument("--orig-fp16-onnx", type=Path, default=None)
     ap.add_argument("--out-npz", type=Path, required=True)
@@ -154,7 +195,24 @@ def main() -> None:
     ap.add_argument("--step", type=int, default=2)
     args = ap.parse_args()
 
-    res = rollout_driving(args.route_dir, args.dxm1_onnx, args.n_frames, list(range(args.start, args.stop, args.step)), args.orig_fp16_onnx)
+    keep = list(range(args.start, args.stop, args.step))
+    parts = []
+    for i, route in enumerate(args.route_dir):
+        if args.model_type == "driving":
+            part = rollout_driving(route, args.dxm1_onnx, args.n_frames, keep, args.orig_fp16_onnx)
+        else:
+            stride = 30 if args.orig_fp16_onnx else (8 if i == 0 else 10)
+            part = cabin(route, len(keep), stride, args.dxm1_onnx, args.orig_fp16_onnx)
+        if any(len(v) != len(keep) for v in part.values()):
+            raise ValueError(f"Insufficient frames in {route}")
+        parts.append(part)
+    res = {k: np.stack([p[k] for p in parts], axis=1).reshape(-1, *v.shape[1:])
+           for k, v in parts[0].items()}
+    if args.input_dir:
+        args.input_dir.mkdir(parents=True, exist_ok=True)
+        for i in range(len(parts) * len(keep)):
+            for name, value in dx_inputs(res, i).items():
+                value.tofile(args.input_dir / f"{name}_{i}.bin")
     args.out_npz.parent.mkdir(parents=True, exist_ok=True)
     np.savez(args.out_npz, **res)
     print(f"Saved {args.out_npz}:", {k: v.shape for k, v in res.items()})

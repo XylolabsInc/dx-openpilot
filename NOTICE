@@ -1,14 +1,9 @@
 Third-Party Notices and Attribution
 
 1. Upstream Models
-   Source: commaai/openpilot (master / v0.11.2), MIT License
+   Source: commaai/openpilot, MIT License
    Repository: https://github.com/commaai/openpilot
-   - openpilot/selfdrive/modeld/models/driving_supercombo.onnx
-     Size: 69,699,272 bytes
-     SHA-256: 962396e7909556af6a9c7bfb7ad6db01a8d2c8da0760379eb71efda004cb3548
-   - openpilot/selfdrive/modeld/models/dmonitoring_model.onnx
-     Size: 7,844,470 bytes
-     SHA-256: 107163fb8f7846310db4e4b1a2354dd9cd19ef707647463225c8049c3b5c2af0
+   MANIFEST.json lists each model, source path, commit and SHA-256 digest.
 
 2. Calibration and Evaluation Data
    Public comma.ai openpilot CI driving segments hosted on commadataci

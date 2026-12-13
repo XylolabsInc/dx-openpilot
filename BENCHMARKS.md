@@ -1,11 +1,32 @@
-# Benchmarks
+# openpilot on DEEPX DX-M1
 
-Hardware: DEEPX DX-M1 M.2 PCIe Gen3 x4, 3.92 GiB LPDDR5, 3 cores @ 1000 MHz, FW `v2.7.6`, `DX-RT v3.5.0`, driver `v2.7.0`, x86-64 Linux host.
-Compiler: `DX-COM v2.5.1`, `opt_level=1`, INT8 weights and activations, `aggressive_partitioning=True`.
+The DEEPX DX-M1 used PCIe Gen3 ×4, DX-RT 3.5.0, driver 2.7.0 and firmware 2.7.6. DX-COM 2.5.1 compiled each INT8 graph at `opt_level=1` with one NPU group and zero CPU groups.
 
-## Datasets
+**For offline evaluation only.** Light-speed 2, Flip Flop, MD v3, Mountain Dew and Cinque v3 produced the same low agreement with FP16 on the EV6 route. Their shared binary scored 0.807546 cosine, with 9.49 m longitudinal and 0.211 m lateral MAE over 0-3 s. Do not use these builds to control a vehicle.
 
-Synchronized 3-camera (`fcamera.hevc`, `ecamera.hevc`, `dcamera.hevc`) comma 3X CI segments decoded with openpilot camera intrinsics (`_os_config` 1344x760, `_ar_ox_config` 1928x1208) and FP32 autoregressive rollouts:
+| Model Codename | Build | NPU nodes | DRAM (MiB) | NPU (ms) | E2E (ms) | Single FPS | Async FPS | EV6 cosine | Lateral MAE (m) | Head MAE (°) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Springbock | IQR-300 | 420 | 152.90 | 6.990 | 12.939 | 77.01 | 240.51 | 0.997109 | 0.0697 | - |
+| Springbock | MinMax-300 | 420 | 152.90 | 6.995 | 11.952 | 83.46 | 240.55 | 0.997062 | 0.0714 | - |
+| Crumbly Cheddar | IQR-300 | 420 | 152.90 | 6.990 | 12.939 | 77.01 | 240.51 | 0.997109 | 0.0697 | - |
+| Smoked Cheddar | IQR-300 | 420 | 152.90 | 6.994 | 11.933 | 83.59 | 240.44 | 0.997175 | 0.0682 | - |
+| Fairy Tale | IQR-300 | 420 | 152.90 | 6.994 | 11.990 | 83.19 | 240.86 | 0.991358 | 0.1181 | - |
+| Light-speed 2 | IQR-300 | 409 | 148.19 | 5.062 | 9.731 | 102.55 | 329.00 | 0.807546 | 0.2112 | - |
+| Flip Flop | IQR-300 | 409 | 148.19 | 5.062 | 9.731 | 102.55 | 329.00 | 0.807546 | 0.2112 | - |
+| MD v3 | IQR-300 | 409 | 148.19 | 5.062 | 9.731 | 102.55 | 329.00 | 0.807546 | 0.2112 | - |
+| Mountain Dew | IQR-300 | 409 | 148.19 | 5.062 | 9.731 | 102.55 | 329.00 | 0.807546 | 0.2112 | - |
+| Cinque v3 | IQR-300 | 409 | 148.19 | 5.062 | 9.731 | 102.55 | 329.00 | 0.807546 | 0.2112 | - |
+| Super Leicht 2 | EMA-300 | 248 | 162.14 | 1.314 | 12.983 | 76.76 | 130.20 | 0.991424 | - | 1.28 |
+| Super Leicht | EMA-300 | 248 | 162.14 | 1.314 | 13.155 | 75.82 | 133.09 | 0.991083 | - | 2.33 |
+| Le Mans GT3 | EMA-300 | 222 | 161.88 | 1.283 | 12.700 | 78.57 | 124.62 | 0.988466 | - | 1.30 |
+
+Springbock and Crumbly Cheddar share one ONNX file. Light-speed 2, Flip Flop, MD v3, Mountain Dew and Cinque v3 share another. Each group uses one IQR binary and one set of measurements across its download paths.
+
+The DX-M1 ran 100 sequential requests and 200 asynchronous requests after 10 warmups per mode. NPU and end-to-end times are arithmetic means for sequential requests. Single FPS is the harmonic mean of the 100 per-request rates. Async FPS is the measured throughput across three cores. DRAM comes from the DX-RT task field `NPU memory usage`, converted from bytes to MiB.
+
+Each score compares 30 held-out Kia EV6 frames against the corresponding original FP16 graph in ONNX Runtime. Cosine uses the flattened outputs. Lateral MAE averages absolute plan y differences over the 18 trajectory samples at or before 3 s. Head MAE averages the absolute differences in the three left-hand-drive head angles. These metrics measure agreement with the source graph.
+
+## Calibration and evaluation
 
 - Calibration (300 frames, interleaved across 3 vehicles):
   - Tesla Model Y (`aebd8f1d4ea16066/000002d8--5850d3ea5c/2`, 1344x760): 100 frames
@@ -14,20 +35,11 @@ Synchronized 3-camera (`fcamera.hevc`, `ecamera.hevc`, `dcamera.hevc`) comma 3X 
 - Held-out evaluation (unseen vehicle and route):
   - Kia EV6 (`d545129f3ca90f28/2022-11-07--20-43-08/3`, 1928x1208): 30 driving frames (150-208, stride 2), 30 cabin frames, and 200 consecutive closed-loop frames (10.0 s @ 20 Hz).
 
-## `driving_supercombo.onnx`
+Driving uses IQR with host image normalization. Springbock also has a MinMax build. The 33-step graphs share calibration inputs. The 25-step graph uses a separate FP32 rollout with its own feature history. Its source ignores `action_t`, so the compiled graph omits that input. Driver monitoring uses EMA. All three cabin graphs share the same inputs.
 
-30 held-out Kia EV6 frames vs original FP16 `driving_supercombo.onnx` (SHA-256 `962396e7909556af6a9c7bfb7ad6db01a8d2c8da0760379eb71efda004cb3548`). Tight per-layer causal masks use `-40, -28, -24, -24, -22`.
+The driving evaluation uses a separate FP32 rollout per distinct graph. The 25-step graph computes each L2 normalization by applying LayerNorm to the concatenation of the vector and its negative, scaling by 1/√512 and keeping the first half. The 33-step replay feeds the first two values of the action head into the next `action_t`. The FP16 and DX-M1 comparisons use identical history inputs. For each model the minimum cosine between the original graph promoted to FP32 and the prepared graph exceeded 0.9999 across the 30 frames.
 
-| Variant | Input Range | Causal Masks | Calib Set & Method | NPU (ms) | Raw Cos | `plan` Cos | 0-3s x / y MAE (m) | Ego Vel MAE (m/s) | `lead` Cos | `lane_lines` y MAE (m) | `road_edges` y MAE (m) | `action` Cos |
-|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1-route EMA-200 | `[0, 255]` | `-200` | Tesla (200), EMA | 7.39 | 0.99314 | 0.99659 | 0.681 / 0.083 | 0.821 | 0.99665 | 1.170 | 1.858 | 0.7573 |
-| 3-route EMA-300 | `[0, 255]` | tight | 3 routes (300), EMA | 7.39 | 0.98972 | 0.98942 | 1.688 / 0.054 | 2.127 | 0.99501 | 0.925 | 1.403 | 0.7109 |
-| 3-route IQR-300 | `[0, 255]` | tight | 3 routes (300), IQR | 7.39 | 0.99712 | 0.99836 | 0.304 / 0.059 | 0.394 | 0.99924 | 0.621 | 0.811 | 0.8561 |
-| 3-route MinMax-300 | `[0, 255]` | tight | 3 routes (300), MinMax | 7.39 | 0.99718 | 0.99853 | 0.318 / 0.065 | 0.393 | 0.99931 | 0.691 | 0.837 | 0.8689 |
-| **`driving_supercombo_iqr300.dxnn`** | `[-2, +2]` | tight | 3 routes (300), IQR | **6.99** | **0.99711** | **0.99837** | **0.322 / 0.060** | 0.408 | 0.99922 | **0.599** | **0.739** | **0.8678** |
-| **`driving_supercombo_minmax300.dxnn`** | `[-2, +2]` | tight | 3 routes (300), MinMax | **7.00** | **0.99706** | **0.99831** | **0.314 / 0.062** | **0.396** | **0.99921** | 0.655 | 0.768 | 0.8532 |
-
-### 200-Frame Closed-Loop (`driving_supercombo_minmax300.dxnn`)
+## Earlier Springbock closed-loop replay (`springbock_minmax300.dxnn`)
 
 Kia EV6 frames 0-199 (10.0 s @ 20 Hz), self-fed INT8 `hidden_state` and `action` without FP32 resets:
 
@@ -42,22 +54,4 @@ Kia EV6 frames 0-199 (10.0 s @ 20 Hz), self-fed INT8 `hidden_state` and `action`
 | Ego velocity (`t = 0`) | 12.71 vs 12.75 m/s FP32 (0.736 m/s MAE) |
 | `lane_lines` / `road_edges` y MAE | 0.569 m / 0.720 m |
 
-`driving_supercombo_iqr300.dxnn` 200-frame closed-loop timing: min 11.35 ms, med 11.79 ms, mean 12.02 ms, p95 13.75 ms (83.17 Hz).
-
-## `dmonitoring_model.onnx`
-
-### Graph Rewrite Latency
-
-| Build | Partition | NPU DRAM | NPU Compute | Single E2E | Single FPS | Async FPS |
-|---|---|---:|---:|---:|---:|---:|
-| Raw FP32 (`input_img [1, 1382400]`) | 1 NPU + 2 CPU | 290.7 MB | 39.35 ms | 53.98 ms | 18.45 | 73.72 |
-| **`img_s2d [1, 16, 240, 360]` + tail Gemm pad** | **1 NPU, 0 CPU** | **162.1 MB** | **1.31 ms** | **12.01 ms** | **83.17** | **134.05** |
-
-### Held-Out Kia EV6 Accuracy (30 Frames vs FP16 ONNX Runtime)
-
-| Variant | Raw Cos | `face_descs` Cos | Orient MAE | Pos MAE | `face_prob` MAE | `left_eye` / `right_eye` MAE | `left_blink` / `right_blink` MAE | `sleep_prob` MAE | `features` Cos |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1-route Tesla EMA-120 | 0.98100 | 0.99968 | 1.88 deg | 0.0031 | 0.0124 | 0.0390 / 0.0477 | 0.1546 / 0.1488 | 0.0014 | 0.9383 |
-| 3-route IQR-300 | 0.98227 | 0.99983 | 1.99 deg | 0.0025 | 0.0035 | 0.0199 / 0.0263 | 0.0615 / 0.0554 | 0.0006 | 0.9136 |
-| 3-route MinMax-300 | 0.98227 | 0.99983 | 1.99 deg | 0.0025 | 0.0035 | 0.0199 / 0.0263 | 0.0615 / 0.0554 | 0.0006 | 0.9136 |
-| **`dmonitoring_model_ema300.dxnn`** | **0.99142** | **0.99987** | **1.28 deg** | 0.0029 | **0.0033** | **0.0091 / 0.0154** | 0.0659 / 0.0862 | **0.0003** | **0.9553** |
+`driving_springbock_iqr300.dxnn` 200-frame closed-loop timing: min 11.35 ms, med 11.79 ms, mean 12.02 ms, p95 13.75 ms (83.17 Hz).

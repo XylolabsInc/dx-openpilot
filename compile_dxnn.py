@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile openpilot v0.11.2 DX-M1 ONNX models into 100%-NPU .dxnn binaries using dx-com==2.5.1."""
+"""Compile openpilot DX-M1 ONNX models into 100%-NPU .dxnn binaries using dx-com==2.5.1."""
 from __future__ import annotations
 
 import argparse
@@ -29,13 +29,16 @@ class DrivingCalibDataset(Dataset):
         img = self.imgs[idx].astype(np.float32)
         if self.normalize_imgs:
             img = (img - 127.5) / 63.75
-        return {
+        feed = {
             "imgs": torch.from_numpy(img),
             "desire_hist": torch.from_numpy(self.desire_hist[idx].astype(np.float32)),
             "feat_hist": torch.from_numpy(self.feat_hist[idx].astype(np.float32)),
             "traffic_convention": torch.from_numpy(self.traffic_convention[idx].astype(np.float32)),
-            "action_t": torch.from_numpy(self.action_t[idx].astype(np.float32)),
         }
+        # DX-COM prunes the unused action_t input from the 25-step graphs.
+        if self.desire_hist.shape[1] == 33:
+            feed["action_t"] = torch.from_numpy(self.action_t[idx].astype(np.float32))
+        return feed
 
 
 class DMonitoringCalibDataset(Dataset):
