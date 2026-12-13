@@ -11,7 +11,7 @@
 
 ONNX graph preparation, calibration builders, and C++ `DX-RT` runners for `commaai/openpilot` v0.11.2 on DEEPX DX-M1 (`DX-COM v2.5.1`, `DX-RT v3.5.0`).
 
-[Weights (Hugging Face)](https://huggingface.co/Xylolabs/openpilot-v0.11.2-DX-M1) · [Benchmarks](BENCHMARKS.md) · [Manifest](MANIFEST.json) · [Cross-NPU data](https://github.com/XylolabsInc/npu-benchmarks)
+[Weights (Hugging Face)](https://huggingface.co/Xylolabs/openpilot-v0.11.2-DX-M1) · [Benchmarks](BENCHMARKS.md) · [Manifest](MANIFEST.json) · [dxm1-open-runtime](https://github.com/XylolabsInc/dxm1-open-runtime) · [Cross-NPU data](https://github.com/XylolabsInc/npu-benchmarks)
 
 ## Latency
 
