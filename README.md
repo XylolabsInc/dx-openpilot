@@ -6,13 +6,13 @@
   <img class="mx-auto" alt="Xylolabs" src="assets/xylolabs-lockup.svg" width="256" height="40">
 </picture>
 
-<h1>dxm1-openpilot</h1>
+<h1>dx-openpilot</h1>
 
 </div>
 
-These INT8 models run openpilot driving and driver monitoring on the DEEPX DX-M1. Each binary runs as one NPU graph with no CPU fallback.
+These INT8 models run openpilot driving and driver monitoring on DEEPX NPUs; the current builds target the DX-M1. Each binary runs as one NPU graph with no CPU fallback.
 
-[Weights](https://huggingface.co/Xylolabs/openpilot-DX-M1) · [Benchmarks](BENCHMARKS.md) · [Manifest](MANIFEST.json) · [Open runtime](https://github.com/XylolabsInc/dxm1-open-runtime) · [Cross-NPU data](https://github.com/XylolabsInc/npu-benchmarks)
+[Weights](https://huggingface.co/Xylolabs/openpilot-DX-M1) · [Benchmarks](BENCHMARKS.md) · [Manifest](MANIFEST.json) · [Open runtime](https://github.com/XylolabsInc/dx-open-runtime) · [Cross-NPU data](https://github.com/XylolabsInc/npu-benchmarks)
 
 **For offline evaluation only.** Light-speed 2, Flip Flop, MD v3, Mountain Dew and Cinque v3 produced the same low agreement with FP16 on the EV6 route. Their shared binary scored 0.807546 cosine, with 9.49 m longitudinal and 0.211 m lateral MAE over 0-3 s. Do not use these builds to control a vehicle.
 
