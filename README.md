@@ -20,7 +20,7 @@
   <img alt="DX-RT 3.5.0" src="https://img.shields.io/badge/DX--RT-3.5.0-0B4F9C">
   <img alt="Python 3" src="https://img.shields.io/badge/Python-3-3776AB?logo=python&amp;logoColor=white">
   <img alt="C++17" src="https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&amp;logoColor=white">
-  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-555555">
+  <img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-555555">
 </p>
 
 These INT8 models run openpilot driving and driver monitoring on DEEPX NPUs; the current builds target the DX-M1. Each binary runs as one NPU graph with no CPU fallback.
@@ -96,4 +96,4 @@ The optional `dx_closed_loop.cpp` runner requires a 2580-value output with an ac
 
 ## License
 
-[MIT](LICENSE) · [Attribution](NOTICE)
+Scripts: [Apache-2.0](LICENSE). The openpilot models and the files built from them keep comma.ai's MIT License ([NOTICE](NOTICE)).
