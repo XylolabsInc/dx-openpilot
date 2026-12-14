@@ -1,14 +1,27 @@
-<div align="center">
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/xylolabs-lockup-dark.svg">
+    <img src="assets/xylolabs-lockup.svg" alt="Xylolabs" width="360">
+  </picture>
+</p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/xylolabs-lockup-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/xylolabs-lockup.svg">
-  <img class="mx-auto" alt="Xylolabs" src="assets/xylolabs-lockup.svg" width="256" height="40">
-</picture>
+<h1 align="center">dx-openpilot</h1>
 
-<h1>dx-openpilot</h1>
+<p align="center"><b>INT8 openpilot models for DEEPX NPUs</b></p>
 
-</div>
+<p align="center">
+  <img alt="Driving: 9 models" src="https://img.shields.io/badge/driving-9%20models-41B9B9">
+  <img alt="Driver monitoring: 3 models" src="https://img.shields.io/badge/driver%20monitoring-3%20models-41B9B9">
+  <img alt="CPU fallback: none" src="https://img.shields.io/badge/CPU%20fallback-none-41B9B9">
+  <img alt="Use: offline evaluation only" src="https://img.shields.io/badge/use-offline%20evaluation%20only-D9A441">
+  <br>
+  <img alt="DEEPX DX-M1" src="https://img.shields.io/badge/DEEPX-DX--M1-0B4F9C">
+  <img alt="DX-COM 2.5.1" src="https://img.shields.io/badge/DX--COM-2.5.1-0B4F9C">
+  <img alt="DX-RT 3.5.0" src="https://img.shields.io/badge/DX--RT-3.5.0-0B4F9C">
+  <img alt="Python 3" src="https://img.shields.io/badge/Python-3-3776AB?logo=python&amp;logoColor=white">
+  <img alt="C++17" src="https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&amp;logoColor=white">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-555555">
+</p>
 
 These INT8 models run openpilot driving and driver monitoring on DEEPX NPUs; the current builds target the DX-M1. Each binary runs as one NPU graph with no CPU fallback.
 
