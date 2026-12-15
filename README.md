@@ -97,3 +97,7 @@ The optional `dx_closed_loop.cpp` runner requires a 2580-value output with an ac
 ## License
 
 Scripts: [Apache-2.0](LICENSE). The openpilot models and the files built from them keep comma.ai's MIT License ([NOTICE](NOTICE)).
+
+## Trademarks
+
+Independent community project; not affiliated with, endorsed by, or sponsored by DEEPX Co., Ltd. DEEPX and DX-M1 are trademarks or registered trademarks of DEEPX Co., Ltd.
