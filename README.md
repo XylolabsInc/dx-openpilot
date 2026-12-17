@@ -1,3 +1,6 @@
+<!-- SPDX-License-Identifier: Apache-2.0
+     Copyright (c) 2026 Jiyong Youn (hletrd), Xylolabs Inc. -->
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/xylolabs-lockup-dark.svg">
@@ -7,7 +10,7 @@
 
 <h1 align="center">dx-openpilot</h1>
 
-<p align="center">INT8 openpilot driving and driver-monitoring models for DEEPX DX-M1 (one NPU graph, zero CPU fallback).</p>
+<p align="center"><b>INT8 openpilot driving and driver-monitoring models for DEEPX DX-M1 (one NPU graph, zero CPU fallback)</b></p>
 
 [Weights](https://huggingface.co/Xylolabs/openpilot-DEEPX) · [Benchmarks](BENCHMARKS.md) · [Manifest](MANIFEST.json) · [dx-open-runtime](https://github.com/XylolabsInc/dx-open-runtime) · [npu-benchmarks](https://github.com/XylolabsInc/npu-benchmarks)
 
@@ -25,7 +28,7 @@
 | Light-speed 2 | Driving | 2026-11-05 | [`b92fc48286`](https://github.com/commaai/openpilot/commit/b92fc4828664f8767bce5e92f1630ed319cbe509) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/light-speed-2/driving_light-speed-2_iqr300.dxnn) | 102.55 | 329.00 | 0.807546 |
 | Flip Flop | Driving | 2026-10-24 | [`9fba666fd4`](https://github.com/commaai/openpilot/commit/9fba666fd485983b5849dfc62550fa1fd37fe338) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/flip-flop/driving_flip-flop_iqr300.dxnn) | 102.55 | 329.00 | 0.807546 |
 | MD v3 | Driving | 2026-10-14 | [`1e219d7785`](https://github.com/commaai/openpilot/commit/1e219d7785cfb7b7343c7f2366347fc86e7ce5f2) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/md-v3/driving_md-v3_iqr300.dxnn) | 102.55 | 329.00 | 0.807546 |
-| Mountain Dew | Driving | 2026-10-10 | [`6f4c0faf1f`](https://github.com/commaai/openpilot/commit/6f4c0faf1f85132734e94aa39c67143f823b9324) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/mountain-dew/driving_mountain-dew_iqr300.dxnn) | 102.55 | 329.00 | 0.807546 |
+| Mountain Dew | Driving | 2026-10-10 | [`6f4c0faf1f`](https://github.com/commaai/openpilot/commit/6f4c0faf1f851327343c7f2366347fc86e7ce5f2) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/mountain-dew/driving_mountain-dew_iqr300.dxnn) | 102.55 | 329.00 | 0.807546 |
 | Cinque v3 | Driving | 2026-09-18 | [`c6d13eb723`](https://github.com/commaai/openpilot/commit/c6d13eb723e0f6eee47ea7d56e47a700fba21380) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/cinque-v3/driving_cinque-v3_iqr300.dxnn) | 102.55 | 329.00 | 0.807546 |
 | Super Leicht 2 | Monitoring | 2026-11-16 | [`f14f4ca608`](https://github.com/commaai/openpilot/commit/f14f4ca60869cbef5cc3717e0055738917f0d6e9) | [EMA-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/dmonitoring/super-leicht-2/dmonitoring_super-leicht-2_ema300.dxnn) | 76.76 | 130.20 | 0.991424 |
 | Super Leicht | Monitoring | 2026-09-19 | [`5ae0da0e46`](https://github.com/commaai/openpilot/commit/5ae0da0e465a21cb32b07eac0a987c24b2b7945e) | [EMA-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/dmonitoring/super-leicht/dmonitoring_super-leicht_ema300.dxnn) | 75.82 | 133.09 | 0.991083 |
@@ -33,10 +36,10 @@
 
 ## Inputs
 
-- Driving: 24 camera channels normalized by `(pixels - 127.5) / 63.75`, desire/feature histories, traffic convention. 33-step models (Springbock..Fairy Tale): `[1,33,8]` / `[1,32,1,512]` / `action_t`, output 2580. 25-step models (Light-speed 2..Cinque v3): `[1,25,8]` / `[1,24,512]`, output 2576.
-- Monitoring: 4×4 space-to-depth luma `[1,16,240,360]` + `[1,3]` calib; output 553 (Super Leicht/2) or 551 (Le Mans GT3).
+- Driving: 24 camera channels normalized as `(pixels - 127.5) / 63.75`, desire/feature histories, and traffic convention. 33-step models (Springbock through Fairy Tale): `[1,33,8]`, `[1,32,1,512]`, `action_t`, output 2580. 25-step models (Light-speed 2 through Cinque v3): `[1,25,8]`, `[1,24,512]`, output 2576.
+- Monitoring: 4x4 space-to-depth luma `[1,16,240,360]` plus `[1,3]` calib; output 553 (Super Leicht/2) or 551 (Le Mans GT3).
 
-## Build and Evaluate
+## Build and evaluate
 
 ```bash
 python3 prepare_models.py --src-dir raw --out-dir prepared
@@ -49,7 +52,7 @@ python3 build_comma_datasets.py --route-dir ev6 --dxm1-onnx prepared/driving_sup
   --out-npz ev6.npz --input-dir inputs
 ```
 
-For driver monitoring pass `--model-type dmonitoring` and `--method ema`. On the DX-M1 host (`DXROOT` set):
+For driver monitoring pass `--model-type dmonitoring --method ema`. On the DX-M1 host (`DXROOT` set):
 
 ```bash
 g++ -O2 -std=c++17 dx_eval_runner.cpp -I"$DXROOT/include" -L"$DXROOT/lib" -Wl,-rpath,"$DXROOT/lib" -ldxrt -o dx_eval_runner
@@ -60,7 +63,7 @@ python3 score_accuracy.py --model-type driving --orig-onnx raw/driving_supercomb
 
 ## License
 
-Scripts: [Apache-2.0](LICENSE). openpilot models: MIT ([NOTICE](NOTICE)).
+Scripts: [Apache-2.0](LICENSE), Copyright (c) 2026 Jiyong Youn (hletrd), Xylolabs Inc. openpilot models: MIT ([NOTICE](NOTICE)).
 
 ## Trademarks
 
