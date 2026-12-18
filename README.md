@@ -12,7 +12,7 @@
 
 <p align="center"><b>INT8 openpilot driving and driver-monitoring models for DEEPX DX-M1 (one NPU graph, zero CPU fallback)</b></p>
 
-[Weights](https://huggingface.co/Xylolabs/openpilot-DEEPX) · [Benchmarks](BENCHMARKS.md) · [Manifest](MANIFEST.json) · [dx-open-runtime](https://github.com/XylolabsInc/dx-open-runtime) · [npu-benchmarks](https://github.com/XylolabsInc/npu-benchmarks)
+[Weights](https://huggingface.co/Xylolabs/openpilot-DEEPX) · [Benchmarks](BENCHMARKS.md) · [Manifest](MANIFEST.json) · [dx-open-suite](https://github.com/XylolabsInc/dx-open-suite) · [dx-open-runtime](https://github.com/XylolabsInc/dx-open-runtime) · [npu-benchmarks](https://github.com/XylolabsInc/npu-benchmarks)
 
 **Offline evaluation only.** Light-speed 2, Flip Flop, MD v3, Mountain Dew, and Cinque v3 share one binary with low FP16 agreement (`0.807546` cosine, `9.49 m` lon / `0.211 m` lat MAE). Do not use for vehicle control.
 
