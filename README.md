@@ -10,6 +10,13 @@
 
 <h1 align="center">dx-openpilot</h1>
 
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-555555" alt="Apache-2.0 license"></a>
+  <img src="https://img.shields.io/badge/language-Python-007ec6" alt="Language Python">
+  <a href="https://huggingface.co/collections/Xylolabs/openpilot-6b10e03f57307b60fc128f39"><img src="https://img.shields.io/badge/Hugging%20Face-collection-ffbf00" alt="Hugging Face collection"></a>
+  <a href="#build-and-evaluate"><img src="https://img.shields.io/badge/docs-read-007ec6" alt="Documentation"></a>
+</p>
+
 Compile and evaluate INT8 openpilot models on DEEPX DX-M1 using recorded frames. [Build the evaluation runner and prepare the inputs](#build-and-evaluate) before running the replay.
 
 ```sh
