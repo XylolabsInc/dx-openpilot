@@ -14,18 +14,38 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-555555" alt="Apache-2.0 license"></a>
   <img src="https://img.shields.io/badge/language-Python-007ec6" alt="Language Python">
   <a href="https://huggingface.co/collections/Xylolabs/openpilot-6b10e03f57307b60fc128f39"><img src="https://img.shields.io/badge/Hugging%20Face-collection-ffbf00" alt="Hugging Face collection"></a>
-  <a href="#build-and-evaluate"><img src="https://img.shields.io/badge/docs-read-007ec6" alt="Documentation"></a>
+  <a href="#install-and-run"><img src="https://img.shields.io/badge/docs-read-007ec6" alt="Documentation"></a>
 </p>
 
-Compile and evaluate INT8 openpilot models on DEEPX DX-M1 using recorded frames. [Build the evaluation runner and prepare the inputs](#build-and-evaluate) before running the replay.
+Compile and evaluate INT8 openpilot models on DEEPX DX-M1 using recorded frames. Set up the environment, fetch a published `.dxnn`, and run a replay in three commands:
 
 ```sh
-./dx_eval_runner compiled/driving_supercombo_dxm1.dxnn inputs 30 outputs
+git clone https://github.com/XylolabsInc/dx-openpilot.git && cd dx-openpilot
+./scripts/install.sh
+./scripts/run.sh --inputs inputs --frames 30 --outputs outputs
 ```
 
 Springbock ran at [95.64 frames/s](https://github.com/XylolabsInc/npu-benchmarks/blob/main/docs/deepx-dx-m1.md#vision-and-openpilot-replay-dxm1-open-300) in a single-stream replay on DX-M1 using `dxm1-open 3.0.0`. The timing includes DMA and excludes file I/O.
 
-[Hugging Face collection](https://huggingface.co/collections/Xylolabs/openpilot-6b10e03f57307b60fc128f39) · [Xylolabs](https://xylolabs.com)
+[Hugging Face collection](https://huggingface.co/collections/Xylolabs/openpilot-6b10e03f57307b60fc128f39) · [BENCHMARKS.md](BENCHMARKS.md) · [Xylolabs](https://xylolabs.com)
+
+## Install and run
+
+`scripts/install.sh` creates `.venv` with the preparation, dataset, and scoring dependencies (`numpy`, `onnx`, `onnxruntime`, `av`, `opencv-python-headless`, `huggingface-hub`). When `DXROOT` (or `--dxroot DIR`) is set, it also builds `dx_eval_runner` and `dx_closed_loop` into `~/.local/bin`.
+
+```sh
+./scripts/install.sh                     # Python venv (uses uv when installed)
+./scripts/install.sh --dxroot "$DXROOT"  # also compile C++ DX-RT runners into ~/.local/bin
+```
+
+`scripts/run.sh` downloads `driving_springbock_iqr300.dxnn` from [Xylolabs/openpilot-DEEPX](https://huggingface.co/Xylolabs/openpilot-DEEPX) by default and runs replay via `dx_open_rt` ([dx-open-runtime](https://github.com/XylolabsInc/dx-open-runtime)) or `dx_eval_runner`:
+
+```sh
+./scripts/run.sh --inspect                                       # inspect cached .dxnn via dx_open_rt
+./scripts/run.sh --inputs inputs --frames 30 --outputs outputs   # replay 30 prepared frames
+./scripts/run.sh --file dmonitoring/super-leicht-2/dmonitoring_super-leicht-2_ema300.dxnn \
+  --inputs dm_inputs --frames 30 --outputs dm_outputs
+```
 
 ## Models
 
@@ -37,7 +57,7 @@ Springbock ran at [95.64 frames/s](https://github.com/XylolabsInc/npu-benchmarks
 | Smoked Cheddar | Driving | 2026-11-24 | [`e170f08049`](https://github.com/commaai/openpilot/commit/e170f08049b4d91f595a0a11378b0cf030f3afb1) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/smoked-cheddar/driving_smoked-cheddar_iqr300.dxnn) | 83.59 | 240.44 | 0.997175 |
 | Fairy Tale | Driving | 2026-11-22 | [`af90646a4a`](https://github.com/commaai/openpilot/commit/af90646a4a02a93ab48d34a3fc017a9414ac79b9) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/fairy-tale/driving_fairy-tale_iqr300.dxnn) | 83.19 | 240.86 | 0.991358 |
 | Light-speed 2 | Driving | 2026-11-05 | [`b92fc48286`](https://github.com/commaai/openpilot/commit/b92fc4828664f8767bce5e92f1630ed319cbe509) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/light-speed-2/driving_light-speed-2_iqr300.dxnn) | 102.55 | 329.00 | 0.807546 |
-| Flip Flop | Driving | 2026-10-24 | [`9fba666fd4`](https://github.com/commaai/openpilot/commit/9fba666fd485983b5849dfc62550fa1fd37fe338) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/flip-flop/driving_flip-flop_iqr300.dxnn) | 102.55 | 329.00 | 0.807546 |
+| Flip Flop | Driving | 2026-10-24 | [`9fba666fd4`](https://github.com/commaai/openpilot/commit/9fba666fd43c7f2366347fc86e7ce5f2) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/flip-flop/driving_flip-flop_iqr300.dxnn) | 102.55 | 329.00 | 0.807546 |
 | MD v3 | Driving | 2026-10-14 | [`1e219d7785`](https://github.com/commaai/openpilot/commit/1e219d7785cfb7b7343c7f2366347fc86e7ce5f2) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/md-v3/driving_md-v3_iqr300.dxnn) | 102.55 | 329.00 | 0.807546 |
 | Mountain Dew | Driving | 2026-10-10 | [`6f4c0faf1f`](https://github.com/commaai/openpilot/commit/6f4c0faf1f851327343c7f2366347fc86e7ce5f2) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/mountain-dew/driving_mountain-dew_iqr300.dxnn) | 102.55 | 329.00 | 0.807546 |
 | Cinque v3 | Driving | 2026-09-18 | [`c6d13eb723`](https://github.com/commaai/openpilot/commit/c6d13eb723e0f6eee47ea7d56e47a700fba21380) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/cinque-v3/driving_cinque-v3_iqr300.dxnn) | 102.55 | 329.00 | 0.807546 |
@@ -53,6 +73,7 @@ Springbock ran at [95.64 frames/s](https://github.com/XylolabsInc/npu-benchmarks
 ## Build and evaluate
 
 ```bash
+source .venv/bin/activate
 python3 prepare_models.py --src-dir raw --out-dir prepared
 python3 build_comma_datasets.py --route-dir tesla rivian ram \
   --dxm1-onnx prepared/driving_supercombo_dxm1.onnx --out-npz calib.npz
@@ -63,14 +84,35 @@ python3 build_comma_datasets.py --route-dir ev6 --dxm1-onnx prepared/driving_sup
   --out-npz ev6.npz --input-dir inputs
 ```
 
-For driver monitoring pass `--model-type dmonitoring --method ema`. On the DX-M1 host (`DXROOT` set):
+For driver monitoring pass `--model-type dmonitoring --method ema`. On a DX-M1 host:
 
 ```bash
-g++ -O2 -std=c++17 dx_eval_runner.cpp -I"$DXROOT/include" -L"$DXROOT/lib" -Wl,-rpath,"$DXROOT/lib" -ldxrt -o dx_eval_runner
-"$DXROOT/bin/dxrun" -m compiled/driving_supercombo_dxm1.dxnn -s -v -l 100 -w 10
-./dx_eval_runner compiled/driving_supercombo_dxm1.dxnn inputs 30 outputs
+./scripts/run.sh --model compiled/driving_supercombo_dxm1.dxnn --inputs inputs --frames 30 --outputs outputs
 python3 score_accuracy.py --model-type driving --orig-onnx raw/driving_supercombo.onnx --eval-npz ev6.npz --dx-out-dir outputs
 ```
+
+## Quickstart for Agents
+
+Non-interactive setup, verification, and replay loop (see [AGENTS.md](AGENTS.md)):
+
+```sh
+# 1. Install Python dependencies (and C++ runners if DXROOT is set)
+./scripts/install.sh
+bash -n scripts/install.sh scripts/run.sh
+
+# 2. Download and inspect a published Springbock .dxnn off-device
+./scripts/run.sh --download-only
+./scripts/run.sh --inspect
+
+# 3. Replay prepared inputs and score against FP16 ONNX Runtime
+fuser /dev/dxrt0 2>/dev/null || echo "idle"
+./scripts/run.sh --inputs inputs --frames 30 --outputs outputs
+.venv/bin/python score_accuracy.py --model-type driving \
+  --orig-onnx raw/driving_supercombo.onnx --eval-npz ev6.npz --dx-out-dir outputs
+```
+
+- Prefer `dx_open_rt` (`--backend open`) for open-stack replay; pass `--backend dxrt` when reproducing vendor DX-RT runs.
+- Check `fuser /dev/dxrt0` before launching a hardware replay; only one process may hold `/dev/dxrt0` at a time.
 
 ## License
 

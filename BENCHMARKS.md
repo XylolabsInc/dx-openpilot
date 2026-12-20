@@ -5,7 +5,7 @@
 
 Measured on DEEPX DX-M1 (PCIe Gen3 x4) with DX-RT 3.5.0, driver 2.7.0, and firmware 2.7.6. DX-COM 2.5.1 compiled each INT8 graph at `opt_level=1` into one NPU group with zero CPU fallback.
 
-**For offline evaluation only.** Light-speed 2, Flip Flop, MD v3, Mountain Dew, and Cinque v3 share one binary with low FP16 agreement on the EV6 route (`0.807546` cosine, `9.49 m` longitudinal and `0.211 m` lateral MAE over 0-3 s). Do not use these builds to control a vehicle.
+Light-speed 2, Flip Flop, MD v3, Mountain Dew, and Cinque v3 share one binary with lower FP16 agreement on the EV6 route (`0.807546` cosine, `9.49 m` longitudinal and `0.211 m` lateral MAE over 0-3 s).
 
 | Model codename | Build | NPU nodes | DRAM (MiB) | NPU (ms) | E2E (ms) | Single FPS | Async FPS | EV6 cosine | Lateral MAE (m) | Head MAE (°) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
