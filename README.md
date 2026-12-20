@@ -10,11 +10,15 @@
 
 <h1 align="center">dx-openpilot</h1>
 
-<p align="center"><b>INT8 openpilot driving and driver-monitoring models for DEEPX DX-M1 (one NPU graph, zero CPU fallback)</b></p>
+Compile and evaluate INT8 openpilot models on DEEPX DX-M1 using recorded frames. [Build the evaluation runner and prepare the inputs](#build-and-evaluate) before running the replay.
 
-[Weights](https://huggingface.co/Xylolabs/openpilot-DEEPX) · [Benchmarks](BENCHMARKS.md) · [Manifest](MANIFEST.json) · [dx-open-suite](https://github.com/XylolabsInc/dx-open-suite) · [dx-open-runtime](https://github.com/XylolabsInc/dx-open-runtime) · [npu-benchmarks](https://github.com/XylolabsInc/npu-benchmarks)
+```sh
+./dx_eval_runner compiled/driving_supercombo_dxm1.dxnn inputs 30 outputs
+```
 
-**Offline evaluation only.** Light-speed 2, Flip Flop, MD v3, Mountain Dew, and Cinque v3 share one binary with low FP16 agreement (`0.807546` cosine, `9.49 m` lon / `0.211 m` lat MAE). Do not use for vehicle control.
+Springbock ran at [95.64 frames/s](https://github.com/XylolabsInc/npu-benchmarks/blob/main/docs/deepx-dx-m1.md#vision-and-openpilot-replay-dxm1-open-300) in a single-stream replay on DX-M1 using `dxm1-open 3.0.0`. The timing includes DMA and excludes file I/O.
+
+[Hugging Face collection](https://huggingface.co/collections/Xylolabs/openpilot-6b10e03f57307b60fc128f39) · [Xylolabs](https://xylolabs.com)
 
 ## Models
 
