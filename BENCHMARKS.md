@@ -3,29 +3,24 @@
 
 # openpilot on DEEPX DX-M1
 
-Measured on DEEPX DX-M1 (PCIe Gen3 x4) with DX-RT 3.5.0, driver 2.7.0, and firmware 2.7.6. DX-COM 2.5.1 compiled each INT8 graph at `opt_level=1` into one NPU group with zero CPU fallback.
+Measured on 2026-12-13 on DEEPX DX-M1 (PCIe Gen3 x4) with DX-RT 3.5.0, driver 2.7.0, and firmware 2.7.6, on an AMD Ryzen 5 9600X host. DX-COM 2.5.1 compiled each INT8 graph at `opt_level=1` into one NPU group with zero CPU fallback.
 
-Light-speed 2, Flip Flop, MD v3, Mountain Dew, and Cinque v3 share one binary with lower FP16 agreement on the EV6 route (`0.807546` cosine, `9.49 m` longitudinal and `0.211 m` lateral MAE over 0-3 s).
+Rows are named by the ONNX graph they compile; the codename in brackets is the openpilot commit the file was fetched at. The v0.11.2 graph scores `0.807546` cosine with `9.49 m` longitudinal and `0.211 m` lateral plan error over 0-3 s. In that export the policy reads the hidden state back out of the vision output `Concat`, whose inputs span a range ratio of about 737, so INT8 gives the hidden state a fraction of one quantization step. A rewired graph that takes the hidden state before the `Concat` produces the same FP32 output.
 
-| Model codename | Build | NPU nodes | DRAM (MiB) | NPU (ms) | E2E (ms) | Single FPS | Async FPS | EV6 cosine | Lateral MAE (m) | Head MAE (°) |
+| Model graph (codename) | Build | NPU nodes | DRAM (MiB) | NPU (ms) | E2E (ms) | Single FPS | Async FPS | EV6 cosine | Lateral MAE (m) | Head MAE (°) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Springbock | IQR-300 | 420 | 152.90 | 6.990 | 12.939 | 77.01 | 240.51 | 0.997109 | 0.0697 | - |
-| Springbock | MinMax-300 | 420 | 152.90 | 6.995 | 11.952 | 83.46 | 240.55 | 0.997062 | 0.0714 | - |
-| Crumbly Cheddar | IQR-300 | 420 | 152.90 | 6.990 | 12.939 | 77.01 | 240.51 | 0.997109 | 0.0697 | - |
+| Crumbly Cheddar (Springbock) | IQR-300 | 420 | 152.90 | 6.990 | 12.939 | 77.01 | 240.51 | 0.997109 | 0.0697 | - |
+| Crumbly Cheddar (Springbock) | MinMax-300 | 420 | 152.90 | 6.995 | 11.952 | 83.46 | 240.55 | 0.997062 | 0.0714 | - |
 | Smoked Cheddar | IQR-300 | 420 | 152.90 | 6.994 | 11.933 | 83.59 | 240.44 | 0.997175 | 0.0682 | - |
-| Fairy Tale | IQR-300 | 420 | 152.90 | 6.994 | 11.990 | 83.19 | 240.86 | 0.991358 | 0.1181 | - |
-| Light-speed 2 | IQR-300 | 409 | 148.19 | 5.062 | 9.731 | 102.55 | 329.00 | 0.807546 | 0.2112 | - |
-| Flip Flop | IQR-300 | 409 | 148.19 | 5.062 | 9.731 | 102.55 | 329.00 | 0.807546 | 0.2112 | - |
-| MD v3 | IQR-300 | 409 | 148.19 | 5.062 | 9.731 | 102.55 | 329.00 | 0.807546 | 0.2112 | - |
-| Mountain Dew | IQR-300 | 409 | 148.19 | 5.062 | 9.731 | 102.55 | 329.00 | 0.807546 | 0.2112 | - |
-| Cinque v3 | IQR-300 | 409 | 148.19 | 5.062 | 9.731 | 102.55 | 329.00 | 0.807546 | 0.2112 | - |
+| Cheddar (Fairy Tale) | IQR-300 | 420 | 152.90 | 6.994 | 11.990 | 83.19 | 240.86 | 0.991358 | 0.1181 | - |
+| v0.11.2 `65a08adc` (Light-speed 2) | IQR-300 | 409 | 148.19 | 5.062 | 9.731 | 102.55 | 329.00 | 0.807546 | 0.2112 | - |
 | Super Leicht 2 | EMA-300 | 248 | 162.14 | 1.314 | 12.983 | 76.76 | 130.20 | 0.991424 | - | 1.28 |
 | Super Leicht | EMA-300 | 248 | 162.14 | 1.314 | 13.155 | 75.82 | 133.09 | 0.991083 | - | 2.33 |
 | Le Mans GT3 | EMA-300 | 222 | 161.88 | 1.283 | 12.700 | 78.57 | 124.62 | 0.988466 | - | 1.30 |
 
-Springbock and Crumbly Cheddar share one ONNX checkpoint, and Light-speed 2 through Cinque v3 share another, so each group carries one IQR binary and one measurement set across its download paths.
+Springbock and Scarab ship the Crumbly Cheddar graph, and Light-speed 2, Flip Flop, MD v3, Mountain Dew and Cinque v3 all ship v0.11.2 `65a08adc`; those codenames changed only openpilot's Big Driving model. Each graph carries one IQR binary and one measurement set across its download paths. Dates are ONNX commit dates: Crumbly Cheddar 2026-11-25, Smoked Cheddar 2026-11-24, Cheddar 2026-11-17, v0.11.2 2026-09-14, Super Leicht 2 2026-11-15, Super Leicht 2026-09-18, Le Mans GT3 2026-02-26.
 
-Timings run 100 sequential and 200 async requests after 10 warmups per mode: NPU and E2E latencies are sequential arithmetic means, Single FPS is the harmonic mean of the 100 per-request rates, Async FPS is three-core throughput, and DRAM is DX-RT's `NPU memory usage` converted to MiB.
+Timings run 100 sequential and 200 async requests after 10 warmups per mode: NPU and E2E latencies are sequential arithmetic means, Single FPS is 100 divided by the wall time of the 100-request loop (0.2-0.4% below 1000 / E2E), Async FPS is three-core throughput, and DRAM is DX-RT's `NPU memory usage` converted to MiB.
 
 Accuracy compares 30 held-out Kia EV6 frames against each original FP16 graph in ONNX Runtime: flattened output cosine, Lateral MAE over the 18 trajectory samples at or before 3 s, and Head MAE over the three left-hand-drive head angles.
 
