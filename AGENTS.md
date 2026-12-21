@@ -21,7 +21,7 @@ Guide for automated agents working in `dx-openpilot`.
 ./scripts/install.sh
 ./scripts/run.sh --inspect
 python3 -m py_compile prepare_models.py build_comma_datasets.py compile_dxnn.py score_accuracy.py
-bash -n scripts/install.sh scripts/run.sh
+for f in scripts/install.sh scripts/run.sh; do bash -n "$f"; done
 ```
 
 ## Operational rules
