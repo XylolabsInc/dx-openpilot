@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-555555" alt="Apache-2.0 license"></a>
   <img src="https://img.shields.io/badge/language-Python-007ec6" alt="Language Python">
   <a href="https://huggingface.co/collections/Xylolabs/openpilot-6b10e03f57307b60fc128f39"><img src="https://img.shields.io/badge/Hugging%20Face-collection-ffbf00" alt="Hugging Face collection"></a>
-  <a href="#install"><img src="https://img.shields.io/badge/docs-read-007ec6" alt="Documentation"></a>
+  <a href="#quickstart-for-agents"><img src="https://img.shields.io/badge/docs-read-007ec6" alt="Documentation"></a>
 </p>
 
 Scripts that prepare openpilot's driving and driver-monitoring models for the
@@ -23,47 +23,54 @@ frames on the card and score the outputs against the original FP16 model.
 The compiled models are on Hugging Face at
 [Xylolabs/openpilot-DEEPX](https://huggingface.co/Xylolabs/openpilot-DEEPX).
 
-## Requirements
+## Quickstart (for agents)
 
-- The preparation, dataset and scoring scripts: Python 3. `scripts/install.sh`
-  sets up the packages.
-- Replay: a Linux host with a DX-M1,
-  [dx-open-driver](https://github.com/XylolabsInc/dx-open-driver) and
-  `dx_open_rt` from [dx-open-runtime](https://github.com/XylolabsInc/dx-open-runtime)
-  on `PATH`.
-- Compiling your own `.dxnn` (`compile_dxnn.py`): DEEPX DX-COM 2.5.1 (the
-  `dx_com` Python package) and PyTorch, installed separately.
-- Optional C++ runners for DEEPX's DX-RT (`dx_eval_runner`, `dx_closed_loop`):
-  `g++` and a DX-RT SDK.
-
-## Install
+Check the host. Everything before the device block runs on a Linux host
+without a card:
 
 ```sh
-git clone https://github.com/XylolabsInc/dx-openpilot.git
-cd dx-openpilot
-./scripts/install.sh
+uname -sm                     # Linux x86_64
+python3 -c 'import sys; print(sys.version_info >= (3, 12))'  # True (numpy 2.5.5 and av 19.1.0 need 3.12)
+uv --version                  # any uv; verified with 0.9.8
+command -v curl sha256sum     # two paths
+df -Pk . | awk 'NR==2 {print ($4 >= 2097152) ? "disk-ok" : "need 2 GiB"}'  # disk-ok
+dkms status -m dxm1-open      # needs the device: dxm1-open/3.2.2, <kernel>, x86_64: installed
+dx_open_rt --info             # needs the device: one line with firmware and memory; fw=2.7.6 is the tested firmware
 ```
 
-This creates `.venv` holding `numpy`, `onnx`, `onnxruntime`, `av`,
-`opencv-python-headless` and `huggingface-hub`. It uses `uv` when installed;
-otherwise it needs `python3 -m venv` (the `python3-venv` package on Debian and
-Ubuntu). With
-`--dxroot DIR` (or `DXROOT` set) it also builds the two C++ runners into
-`~/.local/bin`.
-
-## Fetch and inspect a model
-
-Neither step needs a card. `--download-only` needs only `curl`, and
-`--inspect` also needs `dx_open_rt`:
+Clone `main`, since the `v0.1.0` tag has no `scripts/`. Install the pinned
+packages first; `install.sh` then finds them, leaves them alone and
+byte-compiles the four Python scripts:
 
 ```sh
-./scripts/run.sh --download-only
+git clone --depth 1 https://github.com/XylolabsInc/dx-openpilot.git
+cd dx-openpilot
+uv venv .venv
+uv pip install --python .venv/bin/python numpy==2.5.5 onnx==1.24.0 onnxruntime==1.32.0 \
+  av==19.1.0 opencv-python-headless==5.1.0.95 huggingface-hub==2.8.0
+./scripts/install.sh          # Python environment ready: <clone>/.venv
+```
+
+`dx_open_rt` comes from
+[dx-open-runtime](https://github.com/XylolabsInc/dx-open-runtime). On Linux
+x86_64 its v0.1.1 release binaries install without Rust:
+
+```sh
+git clone --depth 1 https://github.com/XylolabsInc/dx-open-runtime.git ../dx-open-runtime
+(cd ../dx-open-runtime && ./scripts/install.sh --prebuilt --version v0.1.1)
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+Smoke test, no card. Download the default model (Springbock IQR-300, 92 MiB),
+compare its SHA-256 with `MANIFEST.json`, then list its tensors:
+
+```sh
+sha256sum "$(./scripts/run.sh --download-only)" | cut -d' ' -f1
+# c5aa414cacd53b63278b3409acb18a05eadd0b2c1c798be9c253e3cdfee9ca90
 ./scripts/run.sh --inspect
 ```
 
-`run.sh` downloads `driving/springbock/driving_springbock_iqr300.dxnn` into
-`~/.cache/dx-openpilot/` and prints its path; `--file` picks another file
-from the Hugging Face repository. `--inspect` lists the graph's tensors:
+`--inspect` prints:
 
 ```text
 npu=1 cpu=0 commands=1462
@@ -74,6 +81,57 @@ input action_t FLOAT32 shape=1x2 bytes=8
 input imgs FLOAT32 shape=1x24x128x256 bytes=3145728
 output outputs FLOAT32 shape=1x2580 bytes=10320
 ```
+
+The first two blocks of [Replay recorded frames](#replay-recorded-frames) also
+run without a card. They download the upstream ONNX (66 MiB) and one EV6
+segment (two 72 MiB files), then build `inputs/` and `ev6.npz` on the CPU in
+about two minutes. Their last lines are:
+
+```text
+Prepared prepared/driving_supercombo_dxm1.onnx (416 nodes)
+Saved ev6.npz: {'imgs': (30, 24, 128, 256), 'desire_hist': (30, 33, 8), 'feat_hist': (30, 32, 1, 512), 'traffic_convention': (30, 2), 'action_t': (30, 2), 'ref_fp32': (30, 2580), 'ref_fp16': (30, 2580)}
+```
+
+Needs the device. This is the third block of that section, guarded so it
+replays only when no process holds the card (one at a time; `fuser` needs
+`sudo` to see other users' processes):
+
+```sh
+sudo fuser /dev/dxrt0 || ./scripts/run.sh --inputs inputs --frames 30 --outputs outputs
+python3 score_accuracy.py --model-type driving --orig-onnx raw/driving_supercombo.onnx \
+  --eval-npz ev6.npz --dx-out-dir outputs
+```
+
+`score_accuracy.py` prints an `FP16 {'cosine': ...}` line and an
+`FP32 {'cosine': ...}` line. `--backend open` forces `dx_open_rt`, and
+`--backend dxrt` the DX-RT runner.
+
+Common failures:
+
+- `dx_open_rt not found in PATH. Install dx-open-runtime first.` → install it as above and put `~/.local/bin` on `PATH`.
+- `Pass --inputs DIR with prepared frame tensors (or use --inspect / --download-only).` (exit 2) → build `inputs/` with `build_comma_datasets.py --input-dir inputs` first.
+- `Neither dx_open_rt nor dx_eval_runner found. Install dx-open-runtime or run ./scripts/install.sh --dxroot DIR.` (exit 1) → install `dx_open_rt` as above.
+- `dx_open_rt: /dev/dxrt0: No such file or directory` → no card or no driver on this host; install [dx-open-driver](https://github.com/XylolabsInc/dx-open-driver).
+- `ModuleNotFoundError: No module named 'dx_com'` from `compile_dxnn.py` → install DEEPX DX-COM 2.5.1 (the `dx_com` package) and PyTorch separately.
+
+Outputs:
+
+- `.venv/`: the Python environment. With `--dxroot DIR`, `install.sh` builds `dx_eval_runner` and `dx_closed_loop` (needs `g++` and a DX-RT SDK) into `~/.local/bin` (`--prefix DIR` moves them).
+- `~/.cache/dx-openpilot/Xylolabs__openpilot-DEEPX/<file>`: downloaded `.dxnn` files (`--cache-dir DIR` or `DX_OPENPILOT_CACHE` moves them).
+- `raw/` and `prepared/`: upstream and DX-M1-ready ONNX. `ev6/`, `ev6.npz` and `inputs/`: the recorded segment, the reference outputs and one `<tensor>_<frame>.bin` per input and frame.
+- `outputs/`: replay results as `outputs_<frame>.bin`, which `score_accuracy.py` reads. `compiled/`: `.dxnn` files from `compile_dxnn.py`.
+
+### Slow start (for humans)
+
+openpilot's driving and driver-monitoring models ship as FP16 ONNX. These
+scripts rewrite them for the DX-M1, compile them to INT8, replay comma 3X
+recordings on the card and compare the results with ONNX Runtime on the CPU.
+
+1. `./scripts/install.sh` creates `.venv` with numpy, ONNX, ONNX Runtime, PyAV, OpenCV and huggingface-hub. It uses `uv` when installed, otherwise `python3 -m venv` (the `python3-venv` package on Debian and Ubuntu).
+2. `./scripts/run.sh --download-only` fetches a compiled model from Hugging Face (`--file` picks another one), and `--inspect` lists its tensors without a card.
+3. [Replay recorded frames](#replay-recorded-frames) turns a recorded drive into inputs, runs them on the card and scores them. [Compile a model](#compile-a-model) builds your own `.dxnn`.
+
+[BENCHMARKS.md](BENCHMARKS.md) has the measurement method, and [AGENTS.md](AGENTS.md) maps the files.
 
 ## Replay recorded frames
 
@@ -92,8 +150,8 @@ python3 prepare_models.py --src-dir raw --out-dir prepared
 `build_comma_datasets.py` reads directories that each hold one comma 3X
 segment: `fcamera.hevc` and `ecamera.hevc` for driving, `dcamera.hevc` for
 monitoring. The segments we used ([BENCHMARKS.md](BENCHMARKS.md#calibration-and-evaluation))
-are on comma's public CI storage. Download the held-out Kia EV6 segment, turn
-30 of its frames into inputs, replay them on the card and score them:
+are on comma's public CI storage. Download the held-out Kia EV6 segment and
+turn 30 of its frames into inputs:
 
 ```sh
 base=https://commadataci.blob.core.windows.net/openpilotci
@@ -104,6 +162,11 @@ done
 python3 build_comma_datasets.py --route-dir ev6 \
   --dxm1-onnx prepared/driving_supercombo_dxm1.onnx --orig-fp16-onnx raw/driving_supercombo.onnx \
   --n-frames 209 --start 150 --stop 210 --step 2 --out-npz ev6.npz --input-dir inputs
+```
+
+Replay them on the card and score them:
+
+```sh
 ./scripts/run.sh --inputs inputs --frames 30 --outputs outputs
 python3 score_accuracy.py --model-type driving --orig-onnx raw/driving_supercombo.onnx \
   --eval-npz ev6.npz --dx-out-dir outputs
@@ -176,26 +239,6 @@ in a single stream, including DMA and excluding file I/O.
 
 - Driving: 24 camera channels normalized as `(pixels - 127.5) / 63.75`, desire/feature histories, and traffic convention. 33-step models (Springbock through Fairy Tale): `[1,33,8]`, `[1,32,1,512]`, `action_t`, output 2580. 25-step models (Light-speed 2 through Cinque v3): `[1,25,8]`, `[1,24,512]`, output 2576.
 - Monitoring: 4x4 space-to-depth luma `[1,16,240,360]` plus `[1,3]` calib; output 553 (Super Leicht/2) or 551 (Le Mans GT3).
-
-## Quickstart for agents
-
-Setup and the off-device checks, then replay on the card (see [AGENTS.md](AGENTS.md)):
-
-```sh
-./scripts/install.sh
-for f in scripts/install.sh scripts/run.sh; do bash -n "$f"; done
-./scripts/run.sh --download-only
-./scripts/run.sh --inspect
-sudo fuser /dev/dxrt0 || ./scripts/run.sh --inputs inputs --frames 30 --outputs outputs
-```
-
-`--download-only` prints the cached `.dxnn` path and `--inspect` exits 0 when
-`dx_open_rt` can read it. `run.sh` exits 2 without `--inputs` (build them as in
-[Replay recorded frames](#replay-recorded-frames)) and 1 when neither
-`dx_open_rt` nor `dx_eval_runner` is found. The last line replays only when
-`fuser` finds no process holding the card; it needs `sudo` to see other
-users' processes. `--backend open` forces
-`dx_open_rt`, and `--backend dxrt` the DX-RT runner.
 
 ## License
 
