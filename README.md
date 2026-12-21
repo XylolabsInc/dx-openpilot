@@ -226,8 +226,8 @@ Rows are named by the `driving_supercombo.onnx` or `dmonitoring_model.onnx` they
 | Le Mans GT3 | Monitoring | 2026-02-26 | [`04dcdf46bc`](https://github.com/commaai/openpilot/commit/04dcdf46bc7c3d84f8a20f6e81cfb5b38dab8689) | [EMA-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/dmonitoring/le-mans-gt3/dmonitoring_le-mans-gt3_ema300.dxnn) | 78.57 | 124.62 | 0.988466 |
 
 FPS and EV6 cosine come from DEEPX DX-RT 3.5.0 on the stock 2.7.0 driver (2026-12-13);
-[BENCHMARKS.md](BENCHMARKS.md) has the method, latency and memory, and the
-v0.11.2 graph's low score is explained there.
+[BENCHMARKS.md](BENCHMARKS.md) has the method, latency, memory and the
+v0.11.2 graph's accuracy.
 
 ## DX-RT vs dx-open-runtime
 

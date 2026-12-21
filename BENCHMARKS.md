@@ -5,7 +5,7 @@
 
 Measured on 2026-12-13 on DEEPX DX-M1 (PCIe Gen3 x4) with DX-RT 3.5.0, driver 2.7.0, and firmware 2.7.6, on an AMD Ryzen 5 9600X host. DX-COM 2.5.1 compiled each INT8 graph at `opt_level=1` into one NPU group with zero CPU fallback.
 
-Rows are named by the ONNX graph they compile; the codename in brackets is the openpilot commit the file was fetched at. The v0.11.2 graph scores `0.807546` cosine with `9.49 m` longitudinal and `0.211 m` lateral plan error over 0-3 s. In that export the policy reads the hidden state back out of the vision output `Concat`, whose inputs span a range ratio of about 737, so INT8 gives the hidden state a fraction of one quantization step. A rewired graph that takes the hidden state before the `Concat` produces the same FP32 output.
+Rows are named by the ONNX graph they compile; the codename in brackets is the openpilot commit the file was fetched at. The v0.11.2 graph scores `0.807546` cosine with `9.49 m` longitudinal and `0.211 m` lateral plan error over 0-3 s. The loss is specific to this graph's INT8 build: the prepared graph matches the original in FP32, the FP16 reference matches FP32, and the evaluation inputs reproduce openpilot's own rollout.
 
 | Model graph (codename) | Build | NPU nodes | DRAM (MiB) | NPU (ms) | E2E (ms) | Single FPS | Async FPS | EV6 cosine | Lateral MAE (m) | Head MAE (°) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
