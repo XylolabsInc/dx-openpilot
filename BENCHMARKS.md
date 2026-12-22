@@ -5,7 +5,7 @@
 
 Measured on 2026-12-13 on DEEPX DX-M1 (PCIe Gen3 x4) with DX-RT 3.5.0, driver 2.7.0, and firmware 2.7.6, on an AMD Ryzen 5 9600X host. DX-COM 2.5.1 compiled each INT8 graph at `opt_level=1` into one NPU group with zero CPU fallback.
 
-> **Known issue (2026-12-23): the v0.11.2 files are not accurate enough to use.** On the card they reach a cosine of 0.81 against the original model on 30 Kia EV6 frames. On two other routes, in our simulation of the card, it is 0.79 to 0.86, with speed errors up to 31 m/s. In the same simulation the speed output of the Springbock build is off by up to 15 m/s on both routes, although its cosine on the card is 0.997. Do not rely on the speed output of either build.
+> **Known issue (2026-12-23): do not use the v0.11.2 files, and do not rely on the speed output of the other driving builds.** In our simulation of the card on two routes it is off by up to 31 m/s for v0.11.2, 22 m/s for Cheddar, 16 m/s for Smoked Cheddar and 15 m/s for Springbock. On the card v0.11.2 reaches a cosine of 0.81 against the original model on 30 EV6 frames; the other three reach 0.991 to 0.997, which hides the speed error.
 
 Rows are named by the ONNX graph they compile; the codename in brackets is the openpilot commit the file was fetched at. The v0.11.2 graph scores `0.807546` cosine with `9.49 m` longitudinal and `0.211 m` lateral plan error over 0-3 s. The loss is specific to this graph's INT8 build: the prepared graph matches the original in FP32, the FP16 reference matches FP32, and the evaluation inputs reproduce openpilot's own rollout. Rebuilding it does not help: a same-recipe build, a MinMax build and a rewired graph score 0.816 to 0.822 on the card. Clipping one GELU output (`gelu_2`, p99.9) cuts the longitudinal error to 1.66 m but drops the lane-line cosine from 0.77 to 0.02.
 
@@ -13,8 +13,8 @@ Rows are named by the ONNX graph they compile; the codename in brackets is the o
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Crumbly Cheddar (Springbock) | IQR-300 | 420 | 152.90 | 6.990 | 12.939 | 77.01 | 240.51 | 0.997109 | 0.0697 | - |
 | Crumbly Cheddar (Springbock) | MinMax-300 | 420 | 152.90 | 6.995 | 11.952 | 83.46 | 240.55 | 0.997062 | 0.0714 | - |
-| Smoked Cheddar | IQR-300 | 420 | 152.90 | 6.994 | 11.933 | 83.59 | 240.44 | 0.997175 | 0.0682 | - |
-| Cheddar (Fairy Tale) | IQR-300 | 420 | 152.90 | 6.994 | 11.990 | 83.19 | 240.86 | 0.991358 | 0.1181 | - |
+| Smoked Cheddar, **speed output unreliable** | IQR-300 | 420 | 152.90 | 6.994 | 11.933 | 83.59 | 240.44 | 0.997175 | 0.0682 | - |
+| Cheddar (Fairy Tale), **speed output unreliable** | IQR-300 | 420 | 152.90 | 6.994 | 11.990 | 83.19 | 240.86 | 0.991358 | 0.1181 | - |
 | v0.11.2 `65a08adc` (Light-speed 2), **known issue, do not use** | IQR-300 | 409 | 148.19 | 5.062 | 9.731 | 102.55 | 329.00 | 0.807546 | 0.2112 | - |
 | Super Leicht 2 | EMA-300 | 248 | 162.14 | 1.314 | 12.983 | 76.76 | 130.20 | 0.991424 | - | 1.28 |
 | Super Leicht | EMA-300 | 248 | 162.14 | 1.314 | 13.155 | 75.82 | 133.09 | 0.991083 | - | 2.33 |
