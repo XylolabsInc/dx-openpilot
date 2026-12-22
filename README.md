@@ -235,7 +235,7 @@ times after 10 warmups, outputs bit-exact over 30 replay frames, 2026-12-14:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/stock-vs-ours-openpilot-dark.png">
-  <img src="assets/stock-vs-ours-openpilot-light.png" alt="openpilot single-stream FPS on DEEPX DX-M1, DX-RT vs dx-open-runtime on the same DXNN" width="100%">
+  <img src="assets/stock-vs-ours-openpilot-light.png" alt="openpilot single-stream and 3-core FPS on DEEPX DX-M1, DX-RT vs dx-open-runtime on the same DXNN" width="100%">
 </picture>
 
 | DXNN | DX-RT 3.5.0 Python, driver 2.7.0 | dx-open-runtime v2 C++, driver 2.7.0 | dx-open-runtime v3 C++, `dxm1-open` 3.0.0 | v3 / DX-RT |
@@ -244,8 +244,18 @@ times after 10 warmups, outputs bit-exact over 30 replay frames, 2026-12-14:
 | Super Leicht 2 EMA-300 | 12.571 ms / 79.55 FPS | 10.311 ms / 96.98 FPS | 10.157 ms / 98.46 FPS | 1.24x |
 
 NPU time is the same on every stack (6.985 ms and 1.314 ms). The gain is host
-time: input packing, DMA submission and the driver's execution path. More
-rows: [npu-benchmarks](https://github.com/XylolabsInc/npu-benchmarks/blob/main/docs/stock-vs-ours.md#deepx-dx-m1).
+time: input packing, DMA submission and the driver's execution path.
+
+With all three cores busy the NPU sets the rate and the two runtimes are level.
+Both ran on `dxm1-open` 3.2.2 with inputs already in NPU layout, three
+alternating rounds on 2026-12-22:
+
+| DXNN | DX-RT 3.5.1 `dxrun -t 5 -b` | dx-open-runtime, 6 in flight | Ratio |
+|---|---:|---:|---:|
+| Crumbly Cheddar (Springbock) IQR-300 | 243.00-243.19 FPS | 242.18-242.38 FPS | 1.00x |
+| v0.11.2 IQR-300 | 335.35-336.47 FPS | 336.76-336.92 FPS | 1.00x |
+
+More rows: [npu-benchmarks](https://github.com/XylolabsInc/npu-benchmarks/blob/main/docs/stock-vs-ours.md#deepx-dx-m1).
 
 ## Inputs
 
