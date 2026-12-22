@@ -29,11 +29,11 @@ Start Claude Code, Codex, Gemini CLI or another coding agent in an empty folder 
 
 ```text
 Set up https://github.com/XylolabsInc/dx-openpilot for me.
-1. Read its README.md and AGENTS.md, then follow "Quickstart (for agents)" in the README.
+1. Read its README.md and AGENTS.md on GitHub first; the quickstart clones the repository itself.
 2. Run the prerequisite checks and tell me what is missing before you install anything.
-3. Follow the quickstart with the release it names: download the default driving model and list its tensors.
+3. Follow "Quickstart (for agents)" in the README with the release it names: download the default driving model and list its tensors.
 4. Run the smoke test. It should end with:
-   the model's SHA-256 and then its input and output tensors, as the README shows them
+   c5aa414cacd53b63278b3409acb18a05eadd0b2c1c798be9c253e3cdfee9ca90, then the model's input and output tensors
 5. Show me the real output, say whether it matches, and list what you installed and where.
 Ask me before you use sudo, install or load a driver, or open a card.
 ```
@@ -43,7 +43,7 @@ Then ask for what you need, for example:
 - "Download the public Kia EV6 segment and build replay inputs from it."
 - "Replay those frames on my DX-M1 and compare the outputs with the FP16 model."
 
-Setup, download and `--inspect` need no card. Replay needs a DX-M1, and compiling needs DEEPX's DX-COM; the agent asks before it uses the card. [AGENTS.md](AGENTS.md) has the build, test and safety rules for working on the code.
+Setup, download and `--inspect` need no card. Replay needs a DX-M1, and compiling needs DEEPX's DX-COM; the agent asks before it uses the card. While cloning a release, git may warn that the tag "is not a commit"; that is harmless. [AGENTS.md](AGENTS.md) has the rules for working on the code.
 
 ## Quickstart (for agents)
 
