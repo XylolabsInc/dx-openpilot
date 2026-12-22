@@ -38,12 +38,11 @@ dkms status -m dxm1-open      # needs the device: dxm1-open/3.2.2, <kernel>, x86
 dx_open_rt --info             # needs the device: one line with firmware and memory; fw=2.7.6 is the tested firmware
 ```
 
-Clone `main`, since the `v0.1.0` tag has no `scripts/`. Install the pinned
-packages first; `install.sh` then finds them, leaves them alone and
-byte-compiles the four Python scripts:
+Clone the `v0.2.0` tag and install the pinned packages first. `install.sh` then
+finds them, leaves them alone and byte-compiles the four Python scripts:
 
 ```sh
-git clone --depth 1 https://github.com/XylolabsInc/dx-openpilot.git
+git clone --branch v0.2.0 --depth 1 https://github.com/XylolabsInc/dx-openpilot.git
 cd dx-openpilot
 uv venv .venv
 uv pip install --python .venv/bin/python numpy==2.5.5 onnx==1.24.0 onnxruntime==1.32.0 \
@@ -53,11 +52,11 @@ uv pip install --python .venv/bin/python numpy==2.5.5 onnx==1.24.0 onnxruntime==
 
 `dx_open_rt` comes from
 [dx-open-runtime](https://github.com/XylolabsInc/dx-open-runtime). On Linux
-x86_64 its v0.1.1 release binaries install without Rust:
+x86_64 its v0.1.2 release binaries install without Rust:
 
 ```sh
-git clone --depth 1 https://github.com/XylolabsInc/dx-open-runtime.git ../dx-open-runtime
-(cd ../dx-open-runtime && ./scripts/install.sh --prebuilt --version v0.1.1)
+git clone --branch v0.1.2 --depth 1 https://github.com/XylolabsInc/dx-open-runtime.git ../dx-open-runtime
+(cd ../dx-open-runtime && ./scripts/install.sh --prebuilt --version v0.1.2)
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
