@@ -23,6 +23,28 @@ frames on the card and score the outputs against the original FP16 model.
 The compiled models are on Hugging Face at
 [Xylolabs/openpilot-DEEPX](https://huggingface.co/Xylolabs/openpilot-DEEPX).
 
+## How to start with agents
+
+Start Claude Code, Codex, Gemini CLI or another coding agent in an empty folder and paste this:
+
+```text
+Set up https://github.com/XylolabsInc/dx-openpilot for me.
+1. Read its README.md and AGENTS.md, then follow "Quickstart (for agents)" in the README.
+2. Run the prerequisite checks and tell me what is missing before you install anything.
+3. Follow the quickstart with the release it names: download the default driving model and list its tensors.
+4. Run the smoke test. It should end with:
+   the model's SHA-256 and then its input and output tensors, as the README shows them
+5. Show me the real output, say whether it matches, and list what you installed and where.
+Ask me before you use sudo, install or load a driver, or open a card.
+```
+
+Then ask for what you need, for example:
+
+- "Download the public Kia EV6 segment and build replay inputs from it."
+- "Replay those frames on my DX-M1 and compare the outputs with the FP16 model."
+
+Setup, download and `--inspect` need no card. Replay needs a DX-M1, and compiling needs DEEPX's DX-COM; the agent asks before it uses the card. [AGENTS.md](AGENTS.md) has the build, test and safety rules for working on the code.
+
 ## Quickstart (for agents)
 
 Check the host. Everything before the device block runs on a Linux host
