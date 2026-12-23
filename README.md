@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-555555" alt="Apache-2.0 license"></a>
   <img src="https://img.shields.io/badge/language-Python-007ec6" alt="Language Python">
   <a href="https://huggingface.co/collections/Xylolabs/openpilot-6b10e03f57307b60fc128f39"><img src="https://img.shields.io/badge/Hugging%20Face-collection-ffbf00" alt="Hugging Face collection"></a>
-  <a href="#quickstart-for-humans"><img src="https://img.shields.io/badge/docs-read-007ec6" alt="Documentation"></a>
+  <a href="docs/agent-quickstart.md"><img src="https://img.shields.io/badge/docs-read-007ec6" alt="Documentation"></a>
 </p>
 
 Scripts that prepare openpilot's driving and driver-monitoring models for the
@@ -23,12 +23,20 @@ frames on the card and score the outputs against the original FP16 model.
 The compiled models are on Hugging Face at
 [Xylolabs/openpilot-DEEPX](https://huggingface.co/Xylolabs/openpilot-DEEPX).
 
-## Quickstart for humans
+## Quickstart with agents
+
+```sh
+claude "Set up https://github.com/XylolabsInc/dx-openpilot by following its docs/agent-quickstart.md"
+```
+
+Codex and other coding agents take the same text.
+
+## Slowstart for humans
 
 These steps are for Ubuntu or Debian on x86-64 with Python 3.12 or newer and a CPU with AVX2 and FMA. They install the DX-M1 runtime and the Python packages, then download our compiled driving model (92 MiB) and list its inputs and outputs. No card is needed yet:
 
 ```sh
-sudo apt install -y curl git python3-venv
+sudo apt update && sudo apt install -y curl git python3-venv
 curl -fsSL https://raw.githubusercontent.com/XylolabsInc/dx-open-runtime/main/scripts/install.sh | bash -s -- --prebuilt
 export PATH="$HOME/.local/bin:$PATH"
 
@@ -49,20 +57,6 @@ output outputs FLOAT32 shape=1x2580 bytes=10320
 ```
 
 With a DX-M1 and [dx-open-driver](https://github.com/XylolabsInc/dx-open-driver), go on to [Replay recorded frames](#replay-recorded-frames): it feeds a recorded drive to the card and scores the result. [Compile a model](#compile-a-model) builds your own `.dxnn`. [BENCHMARKS.md](BENCHMARKS.md) has the measurement method.
-
-## Quickstart for agents
-
-Start Claude Code, Codex or another coding agent in an empty folder and paste this:
-
-```text
-Set up https://github.com/XylolabsInc/dx-openpilot for me.
-Read README.md, AGENTS.md and docs/agent-quickstart.md there first, then follow
-docs/agent-quickstart.md. Show me the real output of the smoke test. It should end with:
-output outputs FLOAT32 shape=1x2580 bytes=10320
-Ask me before you use sudo, install a driver or open a card.
-```
-
-[docs/agent-quickstart.md](docs/agent-quickstart.md) has the host checks, install steps with fixed versions and fixes for common errors.
 
 ## Replay recorded frames
 
@@ -172,12 +166,12 @@ times after 10 warmups, outputs bit-exact over 30 replay frames, 2026-12-14:
   <img src="assets/stock-vs-ours-openpilot-light.png" alt="openpilot single-stream and 3-core FPS on DEEPX DX-M1, DX-RT vs dx-open-runtime on the same DXNN" width="100%">
 </picture>
 
-| DXNN | DX-RT 3.5.0 Python, driver 2.7.0 | dx-open-runtime v2 C++, driver 2.7.0 | dx-open-runtime v3 C++, `dxm1-open` 3.0.0 | v3 / DX-RT |
-|---|---:|---:|---:|---:|
-| Crumbly Cheddar (Springbock) IQR-300 | 12.582 ms / 79.48 FPS | 12.000 ms / 83.33 FPS | 10.456 ms / 95.64 FPS | 1.20x |
-| Super Leicht 2 EMA-300 | 12.571 ms / 79.55 FPS | 10.311 ms / 96.98 FPS | 10.157 ms / 98.46 FPS | 1.24x |
+| DXNN | DX-RT 3.5.0 Python, driver 2.7.0 | dx-open-runtime C++, `dxm1-open` 3.0.0 | Ratio |
+|---|---:|---:|---:|
+| Crumbly Cheddar (Springbock) IQR-300 | 12.582 ms / 79.48 FPS | 10.456 ms / 95.64 FPS | 1.20x |
+| Super Leicht 2 EMA-300 | 12.571 ms / 79.55 FPS | 10.157 ms / 98.46 FPS | 1.24x |
 
-NPU time is the same on every stack (6.985 ms and 1.314 ms). The gain is host
+NPU time is the same on both stacks (6.985 ms and 1.314 ms). The gain is host
 time: input packing, DMA submission and the driver's execution path.
 
 With all three cores busy the NPU sets the rate and the two runtimes are level.

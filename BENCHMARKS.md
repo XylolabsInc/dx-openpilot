@@ -7,7 +7,7 @@ Measured on 2026-12-13 on DEEPX DX-M1 (PCIe Gen3 x4) with DX-RT 3.5.0, driver 2.
 
 > **Known issue (2026-12-23): do not use the v0.11.2 files, and do not rely on the speed output of the other driving builds.** In our simulation of the card on two routes it is off by up to 30 m/s for v0.11.2, 21 m/s for Cheddar and 15 m/s for Smoked Cheddar and Springbock. On the card v0.11.2 reaches a cosine of 0.81 against the original model on 30 EV6 frames; the other three reach 0.991 to 0.997, which hides the speed error.
 
-Rows are named by the ONNX graph they compile; the codename in brackets is the openpilot commit the file was fetched at. The v0.11.2 graph scores `0.807546` cosine with `9.49 m` longitudinal and `0.211 m` lateral plan error over 0-3 s. The loss is specific to this graph's INT8 build: the prepared graph matches the original in FP32, the FP16 reference matches FP32, and the evaluation inputs reproduce openpilot's own rollout. Rebuilding it does not help: a same-recipe build, a MinMax build and a rewired graph score 0.816 to 0.822 on the card. Clipping one GELU output (`gelu_2`, p99.9) cuts the longitudinal error to 1.66 m but drops the lane-line cosine from 0.77 to 0.02.
+Rows are named by the ONNX graph they compile; the codename in brackets is the openpilot commit the file was fetched at. The v0.11.2 graph scores `0.807546` cosine with `9.49 m` longitudinal and `0.211 m` lateral plan error over 0-3 s. The loss is specific to this graph's INT8 build: the prepared graph matches the original in FP32, the FP16 reference matches FP32, and the evaluation inputs reproduce openpilot's own rollout. A rebuild, MinMax calibration, a rewired graph and clipping `gelu_2` do not fix it.
 
 | Model graph (codename) | Build | NPU nodes | DRAM (MiB) | NPU (ms) | E2E (ms) | Single FPS | Async FPS | EV6 cosine | Lateral MAE (m) | Head MAE (°) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -39,7 +39,7 @@ Driving builds use IQR with host image normalization (Springbock also ships a Mi
 
 Each distinct driving graph runs its own FP32 evaluation rollout so FP16 and DX-M1 compare on identical history inputs: the 33-step replay feeds the first two action-head outputs into the next `action_t`, while the 25-step graph implements L2 normalization via LayerNorm over `[x, -x]` scaled by `1/sqrt(512)` (keeping the first half). Across all models, minimum cosine between the FP32-promoted original graph and the prepared graph exceeded `0.9999` over the 30 frames.
 
-## Earlier Springbock closed-loop replay (`springbock_minmax300.dxnn`)
+## Springbock MinMax-300 closed-loop replay (`springbock_minmax300.dxnn`)
 
 Kia EV6 frames 0-199 (10.0 s @ 20 Hz), self-fed INT8 `hidden_state` and `action` without FP32 resets:
 
