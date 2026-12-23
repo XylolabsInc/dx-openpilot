@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-555555" alt="Apache-2.0 license"></a>
   <img src="https://img.shields.io/badge/language-Python-007ec6" alt="Language Python">
   <a href="https://huggingface.co/collections/Xylolabs/openpilot-6b10e03f57307b60fc128f39"><img src="https://img.shields.io/badge/Hugging%20Face-collection-ffbf00" alt="Hugging Face collection"></a>
-  <a href="#quickstart"><img src="https://img.shields.io/badge/docs-read-007ec6" alt="Documentation"></a>
+  <a href="#quickstart-for-humans"><img src="https://img.shields.io/badge/docs-read-007ec6" alt="Documentation"></a>
 </p>
 
 Scripts that prepare openpilot's driving and driver-monitoring models for the
@@ -23,24 +23,46 @@ frames on the card and score the outputs against the original FP16 model.
 The compiled models are on Hugging Face at
 [Xylolabs/openpilot-DEEPX](https://huggingface.co/Xylolabs/openpilot-DEEPX).
 
-## Quickstart
+## Quickstart for humans
 
-openpilot's driving and driver-monitoring models ship as FP16 ONNX. These
-scripts rewrite them for the DX-M1, compile them to INT8, replay comma 3X
-recordings on the card and compare the results with ONNX Runtime on the CPU.
+These steps are for Ubuntu or Debian on x86-64 with Python 3.12 or newer and a CPU with AVX2 and FMA. They install the DX-M1 runtime and the Python packages, then download our compiled driving model (92 MiB) and list its inputs and outputs. No card is needed yet:
 
 ```sh
+sudo apt install -y curl git python3-venv
+curl -fsSL https://raw.githubusercontent.com/XylolabsInc/dx-open-runtime/main/scripts/install.sh | bash -s -- --prebuilt
+export PATH="$HOME/.local/bin:$PATH"
+
 git clone --branch v0.2.0 --depth 1 https://github.com/XylolabsInc/dx-openpilot.git
 cd dx-openpilot
+./scripts/install.sh
+./scripts/run.sh --inspect
 ```
 
-1. `./scripts/install.sh` creates `.venv` with numpy, ONNX, ONNX Runtime, PyAV, OpenCV and huggingface-hub. It uses `uv` when installed, otherwise `python3 -m venv` (the `python3-venv` package on Debian and Ubuntu).
-2. `./scripts/run.sh --download-only` fetches a compiled model from Hugging Face (`--file` picks another one), and `--inspect` lists its tensors without a card.
-3. [Replay recorded frames](#replay-recorded-frames) turns a recorded drive into inputs, runs them on the card and scores them. [Compile a model](#compile-a-model) builds your own `.dxnn`.
+```text
+npu=1 cpu=0 commands=1462
+input desire_hist FLOAT32 shape=1x33x8 bytes=1056
+input feat_hist FLOAT32 shape=1x32x1x512 bytes=65536
+input traffic_convention FLOAT32 shape=1x2 bytes=8
+input action_t FLOAT32 shape=1x2 bytes=8
+input imgs FLOAT32 shape=1x24x128x256 bytes=3145728
+output outputs FLOAT32 shape=1x2580 bytes=10320
+```
 
-[BENCHMARKS.md](BENCHMARKS.md) has the measurement method, and [AGENTS.md](AGENTS.md) maps the files.
+With a DX-M1 and [dx-open-driver](https://github.com/XylolabsInc/dx-open-driver), go on to [Replay recorded frames](#replay-recorded-frames): it feeds a recorded drive to the card and scores the result. [Compile a model](#compile-a-model) builds your own `.dxnn`. [BENCHMARKS.md](BENCHMARKS.md) has the measurement method.
 
-[docs/agent-quickstart.md](docs/agent-quickstart.md) has a prompt for coding agents, the host checks and the common failures.
+## Quickstart for agents
+
+Start Claude Code, Codex or another coding agent in an empty folder and paste this:
+
+```text
+Set up https://github.com/XylolabsInc/dx-openpilot for me.
+Read README.md, AGENTS.md and docs/agent-quickstart.md there first, then follow
+docs/agent-quickstart.md. Show me the real output of the smoke test. It should end with:
+output outputs FLOAT32 shape=1x2580 bytes=10320
+Ask me before you use sudo, install a driver or open a card.
+```
+
+[docs/agent-quickstart.md](docs/agent-quickstart.md) has the host checks, install steps with fixed versions and fixes for common errors.
 
 ## Replay recorded frames
 

@@ -11,7 +11,7 @@ Set up https://github.com/XylolabsInc/dx-openpilot for me.
 2. Run the prerequisite checks and tell me what is missing before you install anything.
 3. Follow the steps in docs/agent-quickstart.md with the release they name: download the default driving model and list its tensors.
 4. Run the smoke test. It should end with:
-   c5aa414cacd53b63278b3409acb18a05eadd0b2c1c798be9c253e3cdfee9ca90, then the model's input and output tensors
+   output outputs FLOAT32 shape=1x2580 bytes=10320
 5. Show me the real output, say whether it matches, and list what you installed and where.
 Ask me before you use sudo, install or load a driver, or open a card.
 ```
@@ -32,7 +32,7 @@ without a card:
 uname -sm                     # Linux x86_64
 python3 -c 'import sys; print(sys.version_info >= (3, 12))'  # True (numpy 2.5.5 and av 19.1.0 need 3.12)
 uv --version                  # any uv; verified with 0.9.8
-command -v curl sha256sum     # two paths
+command -v curl git sha256sum # three paths
 df -Pk . | awk 'NR==2 {print ($4 >= 2097152) ? "disk-ok" : "need 2 GiB"}'  # disk-ok
 dkms status -m dxm1-open      # needs the device: dxm1-open/3.2.2, <kernel>, x86_64: installed
 dx_open_rt --info             # needs the device: one line with firmware and memory; fw=2.7.6 is the tested firmware
@@ -52,11 +52,11 @@ uv pip install --python .venv/bin/python numpy==2.5.5 onnx==1.24.0 onnxruntime==
 
 `dx_open_rt` comes from
 [dx-open-runtime](https://github.com/XylolabsInc/dx-open-runtime). On Linux
-x86_64 its v0.1.2 release binaries install without Rust:
+x86_64 its v0.6.0 release binaries install without Rust:
 
 ```sh
-git clone --branch v0.1.2 --depth 1 https://github.com/XylolabsInc/dx-open-runtime.git ../dx-open-runtime
-(cd ../dx-open-runtime && ./scripts/install.sh --prebuilt --version v0.1.2)
+git clone --branch v0.6.0 --depth 1 https://github.com/XylolabsInc/dx-open-runtime.git ../dx-open-runtime
+(cd ../dx-open-runtime && ./scripts/install.sh --prebuilt --version v0.6.0)
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
@@ -97,7 +97,7 @@ replays only when no process holds the card (one at a time; `fuser` needs
 
 ```sh
 sudo fuser /dev/dxrt0 || ./scripts/run.sh --inputs inputs --frames 30 --outputs outputs
-python3 score_accuracy.py --model-type driving --orig-onnx raw/driving_supercombo.onnx \
+.venv/bin/python score_accuracy.py --model-type driving --orig-onnx raw/driving_supercombo.onnx \
   --eval-npz ev6.npz --dx-out-dir outputs
 ```
 
