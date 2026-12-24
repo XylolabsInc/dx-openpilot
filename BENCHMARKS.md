@@ -5,9 +5,9 @@
 
 Measured on 2026-12-13 on DEEPX DX-M1 (PCIe Gen3 x4) with DX-RT 3.5.0, driver 2.7.0, and firmware 2.7.6, on an AMD Ryzen 5 9600X host. DX-COM 2.5.1 compiled each INT8 graph at `opt_level=1` into one NPU group with zero CPU fallback.
 
-> **Known issue (2026-12-23): do not use the v0.11.2 files, and do not rely on the speed output of the other driving builds.** In our simulation of the card on two routes it is off by up to 30 m/s for v0.11.2, 21 m/s for Cheddar and 15 m/s for Smoked Cheddar and Springbock. On the card v0.11.2 reaches a cosine of 0.81 against the original model on 30 EV6 frames; the other three reach 0.991 to 0.997, which hides the speed error.
+> **Known issue (2026-12-24): do not rely on the speed output of the driving builds.** In our card simulation v0.11.2 is off by up to 8.4 m/s (0.4 to 2.6 m/s RMS per drive, 17 drives), Cheddar by up to 21 m/s, Smoked Cheddar and Springbock by up to 15 m/s (2 routes). Their EV6 cosine of 0.991 to 0.997 hides this.
 
-Rows are named by the ONNX graph they compile; the codename in brackets is the openpilot commit the file was fetched at. The v0.11.2 graph scores `0.807546` cosine with `9.49 m` longitudinal and `0.211 m` lateral plan error over 0-3 s. The loss is specific to this graph's INT8 build: the prepared graph matches the original in FP32, the FP16 reference matches FP32, and the evaluation inputs reproduce openpilot's own rollout. A rebuild, MinMax calibration, a rewired graph and clipping `gelu_2` do not fix it.
+Rows are named by the ONNX graph they compile; the codename in brackets is the openpilot commit the file was fetched at. The v0.11.2 build stores six tensors of the vision trunk as two INT8 values each, a coarse and a fine one, and its biases are fitted on 1,360 frames of recorded drives. On the EV6 frames it scores 0.996608 with 0.27 m longitudinal and 0.045 m lateral plan error over 0-3 s. Over 17 one-minute drives (every 4th frame, simulated card, feature history of the FP32 model) its speed output differs from the FP32 model by 0.84 m/s root mean square on average, by less than 1 m/s on 14 drives and by 2.61 m/s on the worst one. On the four of them kept back for one final test it is 0.71 m/s, with none of 1,100 frames more than 5 m/s off. On the card, all outputs for 50 test frames equal the simulation. The average behind the vision trunk (`mean`) has a step 6.7 times coarser than intended, because DX-COM ties it to the trunk's output; all figures here include this. v0.11.2 was timed on `dxm1-open` 3.2.3, firmware 2.8.1.
 
 | Model graph (codename) | Build | NPU nodes | DRAM (MiB) | NPU (ms) | E2E (ms) | Single FPS | Async FPS | EV6 cosine | Lateral MAE (m) | Head MAE (°) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -15,12 +15,12 @@ Rows are named by the ONNX graph they compile; the codename in brackets is the o
 | Crumbly Cheddar (Springbock) | MinMax-300 | 420 | 152.90 | 6.995 | 11.952 | 83.46 | 240.55 | 0.997062 | 0.0714 | - |
 | Smoked Cheddar, **speed output unreliable** | IQR-300 | 420 | 152.90 | 6.994 | 11.933 | 83.59 | 240.44 | 0.997175 | 0.0682 | - |
 | Cheddar (Fairy Tale), **speed output unreliable** | IQR-300 | 420 | 152.90 | 6.994 | 11.990 | 83.19 | 240.86 | 0.991358 | 0.1181 | - |
-| v0.11.2 `65a08adc` (Light-speed 2), **known issue, do not use** | IQR-300 | 409 | 148.19 | 5.062 | 9.731 | 102.55 | 329.00 | 0.807546 | 0.2112 | - |
+| v0.11.2 `65a08adc` (Light-speed 2), **speed error up to 8.4 m/s** | INT8, two-part | - | - | 5.685 | 7.459 | 134.07 | - | 0.996608 | 0.0450 | - |
 | Super Leicht 2 | EMA-300 | 248 | 162.14 | 1.314 | 12.983 | 76.76 | 130.20 | 0.991424 | - | 1.28 |
 | Super Leicht | EMA-300 | 248 | 162.14 | 1.314 | 13.155 | 75.82 | 133.09 | 0.991083 | - | 2.33 |
 | Le Mans GT3 | EMA-300 | 222 | 161.88 | 1.283 | 12.700 | 78.57 | 124.62 | 0.988466 | - | 1.30 |
 
-Springbock and Scarab ship the Crumbly Cheddar graph, and Light-speed 2, Flip Flop, MD v3, Mountain Dew and Cinque v3 all ship v0.11.2 `65a08adc`; those codenames changed only openpilot's Big Driving model. Each graph carries one IQR binary and one measurement set across its download paths. Dates are ONNX commit dates: Crumbly Cheddar 2026-11-25, Smoked Cheddar 2026-11-24, Cheddar 2026-11-17, v0.11.2 2026-09-14, Super Leicht 2 2026-11-15, Super Leicht 2026-09-18, Le Mans GT3 2026-02-26.
+Springbock and Scarab ship the Crumbly Cheddar graph, and Light-speed 2, Flip Flop, MD v3, Mountain Dew and Cinque v3 all ship v0.11.2 `65a08adc`; those codenames changed only openpilot's Big Driving model. Each graph carries one binary and one measurement set across its download paths. Dates are ONNX commit dates: Crumbly Cheddar 2026-11-25, Smoked Cheddar 2026-11-24, Cheddar 2026-11-17, v0.11.2 2026-09-14, Super Leicht 2 2026-11-15, Super Leicht 2026-09-18, Le Mans GT3 2026-02-26.
 
 Timings run 100 sequential and 200 async requests after 10 warmups per mode: NPU and E2E latencies are sequential arithmetic means, Single FPS is 100 divided by the wall time of the 100-request loop (0.2-0.4% below 1000 / E2E), Async FPS is three-core throughput, and DRAM is DX-RT's `NPU memory usage` converted to MiB.
 
