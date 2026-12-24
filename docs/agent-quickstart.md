@@ -43,7 +43,7 @@ uv --version                  # any uv; verified with 0.9.8
 command -v curl git sha256sum tar   # four paths
 grep -qw avx2 /proc/cpuinfo && grep -qw fma /proc/cpuinfo && echo avx2-fma-ok  # avx2-fma-ok, for the prebuilt dx_open_rt
 df -Pk . | awk 'NR==2 {print ($4 >= 2097152) ? "disk-ok" : "need 2 GiB"}'  # disk-ok
-dkms status -m dxm1-open      # needs the device: dxm1-open/3.2.2, <kernel>, x86_64: installed
+dkms status -m dxm1-open      # needs the device: dxm1-open/3.2.3, <kernel>, x86_64: installed
 ```
 
 Clone the `v0.2.0` tag and install the pinned packages first. `install.sh` then
@@ -60,11 +60,11 @@ uv pip install --python .venv/bin/python numpy==2.5.5 onnx==1.24.0 onnxruntime==
 
 `dx_open_rt` comes from
 [dx-open-runtime](https://github.com/XylolabsInc/dx-open-runtime). On Linux
-x86_64 its v0.6.0 release binaries install without Rust:
+x86_64 its v0.7.0 release binaries install without Rust:
 
 ```sh
-git clone --branch v0.6.0 --depth 1 https://github.com/XylolabsInc/dx-open-runtime.git ../dx-open-runtime
-(cd ../dx-open-runtime && ./scripts/install.sh --prebuilt --version v0.6.0)
+git clone --branch v0.7.0 --depth 1 https://github.com/XylolabsInc/dx-open-runtime.git ../dx-open-runtime
+(cd ../dx-open-runtime && ./scripts/install.sh --prebuilt --version v0.7.0)
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
@@ -104,7 +104,7 @@ replays only when no process holds the card (one at a time; `fuser` needs
 `sudo` to see other users' processes):
 
 ```sh
-dx_open_rt --info   # one line with firmware and memory; fw=2.7.6 is the tested firmware
+dx_open_rt --info   # one line with firmware and memory; 2.7.6 and 2.8.1 are tested
 sudo fuser /dev/dxrt0 || ./scripts/run.sh --inputs inputs --frames 30 --outputs outputs
 .venv/bin/python score_accuracy.py --model-type driving --orig-onnx raw/driving_supercombo.onnx \
   --eval-npz ev6.npz --dx-out-dir outputs
