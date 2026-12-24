@@ -5,14 +5,16 @@
 
 Measured on 2026-12-13 on DEEPX DX-M1 (PCIe Gen3 x4) with DX-RT 3.5.0, driver 2.7.0, and firmware 2.7.6, on an AMD Ryzen 5 9600X host. DX-COM 2.5.1 compiled each INT8 graph at `opt_level=1` into one NPU group with zero CPU fallback.
 
-> **Known issue (2026-12-24): do not rely on the speed output of the driving builds.** In our card simulation v0.11.2 is off by up to 8.4 m/s (0.4 to 2.6 m/s RMS per drive, 17 drives), Cheddar by up to 21 m/s, Smoked Cheddar and Springbock by up to 15 m/s (2 routes). Their EV6 cosine of 0.991 to 0.997 hides this.
+> **Known issue (2026-12-24): do not rely on the speed output of the driving builds.** In our card simulation v0.11.2 is off by up to 8.4 m/s (0.4 to 2.6 m/s RMS per drive, 17 drives), Springbock by up to 7.2 m/s (0.5 to 1.4 m/s RMS, 19 drives), Cheddar by up to 21 m/s, and Smoked Cheddar and the MinMax-300 files by up to 15 m/s (2 routes). Their EV6 cosine of 0.991 to 0.999 hides this.
 
-Rows are named by the ONNX graph they compile; the codename in brackets is the openpilot commit the file was fetched at. The v0.11.2 build stores six tensors of the vision trunk as two INT8 values each, a coarse and a fine one, and its biases are fitted on 1,360 frames of recorded drives. On the EV6 frames it scores 0.996608 with 0.27 m longitudinal and 0.045 m lateral plan error over 0-3 s. Over 17 one-minute drives (every 4th frame, simulated card, feature history of the FP32 model) its speed output differs from the FP32 model by 0.84 m/s root mean square on average, by less than 1 m/s on 14 drives and by 2.61 m/s on the worst one. On the four of them kept back for one final test it is 0.71 m/s, with none of 1,100 frames more than 5 m/s off. On the card, all outputs for 50 test frames equal the simulation. The average behind the vision trunk (`mean`) has a step 6.7 times coarser than intended, because DX-COM ties it to the trunk's output; all figures here include this. v0.11.2 was timed on `dxm1-open` 3.2.3, firmware 2.8.1.
+Rows are named by the ONNX graph they compile; the codename in brackets is the openpilot commit the file was fetched at. The v0.11.2 build stores six tensors of the vision trunk as two INT8 values each, a coarse and a fine one, and its biases are fitted on 1,360 frames of recorded drives. On the EV6 frames it scores 0.996608 with 0.27 m longitudinal and 0.045 m lateral plan error over 0-3 s. Over 17 one-minute drives (every 4th frame, simulated card, feature history of the FP32 model) its speed output differs from the FP32 model by 0.84 m/s root mean square on average, by less than 1 m/s on 14 drives and by 2.61 m/s on the worst one. On the four of them kept back for one final test it is 0.71 m/s, with none of 1,100 frames more than 5 m/s off. On the card, all outputs for 50 test frames equal the simulation. The average behind the vision trunk (`mean`) has a step 6.7 times coarser than intended, because DX-COM ties it to the trunk's output; all figures here include this.
+
+The Springbock build, which Crumbly Cheddar and Scarab share, stores the same six trunk tensors in two parts. Its biases are fitted on recorded drives too, in the trunk and in 67 of the 77 weighted layers behind it. On the EV6 frames it scores 0.999410 with 0.19 m longitudinal and 0.031 m lateral plan error over 0-3 s. Over 19 one-minute drives (every 4th frame, simulated card, feature history and previous action of the FP32 model) its speed output differs from the FP32 model by 0.82 m/s root mean square on average, by less than 1 m/s on 15 drives and by 1.43 m/s on the worst one; 9 of 5,225 frames are more than 5 m/s off. On the six drives kept back for one final test it is 0.92 m/s, with 3 of 1,650 frames more than 5 m/s off. On the card, all outputs for 50 test frames equal the simulation. The two-part storage adds 0.67 ms of NPU time per frame. DX-COM ties two averages (`mean`, `mean_1`) to the tensor they average, so their steps are 4.2 and 3.1 times coarser than intended; all figures here include this. Both two-part builds were timed on `dxm1-open` 3.2.3, firmware 2.8.1.
 
 | Model graph (codename) | Build | NPU nodes | DRAM (MiB) | NPU (ms) | E2E (ms) | Single FPS | Async FPS | EV6 cosine | Lateral MAE (m) | Head MAE (°) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Crumbly Cheddar (Springbock) | IQR-300 | 420 | 152.90 | 6.990 | 12.939 | 77.01 | 240.51 | 0.997109 | 0.0697 | - |
-| Crumbly Cheddar (Springbock) | MinMax-300 | 420 | 152.90 | 6.995 | 11.952 | 83.46 | 240.55 | 0.997062 | 0.0714 | - |
+| Crumbly Cheddar (Springbock, Scarab), **speed error up to 7.2 m/s** | INT8, two-part | - | - | 7.662 | 9.475 | 105.54 | - | 0.999410 | 0.0309 | - |
+| Crumbly Cheddar (Springbock), **speed output unreliable** | MinMax-300 | - | - | - | - | - | - | - | - | - |
 | Smoked Cheddar, **speed output unreliable** | IQR-300 | 420 | 152.90 | 6.994 | 11.933 | 83.59 | 240.44 | 0.997175 | 0.0682 | - |
 | Cheddar (Fairy Tale), **speed output unreliable** | IQR-300 | 420 | 152.90 | 6.994 | 11.990 | 83.19 | 240.86 | 0.991358 | 0.1181 | - |
 | v0.11.2 `65a08adc` (Light-speed 2), **speed error up to 8.4 m/s** | INT8, two-part | - | - | 5.685 | 7.459 | 134.07 | 332.53 | 0.996608 | 0.0450 | - |
@@ -35,23 +37,6 @@ Accuracy compares 30 held-out Kia EV6 frames against each original FP16 graph in
 - Held-out evaluation (unseen vehicle and route):
   - Kia EV6 (`d545129f3ca90f28/2022-11-07--20-43-08/3`, 1928x1208): 30 driving frames (150-208, stride 2), 30 cabin frames, and 200 consecutive closed-loop frames (10.0 s @ 20 Hz).
 
-Driving builds use IQR with host image normalization (Springbock also ships a MinMax build); 33-step graphs share calibration inputs, while the 25-step graph runs its own FP32 rollout and omits unused `action_t`. Driver monitoring builds use EMA over shared cabin inputs.
+Driving builds use IQR with host image normalization, except the two-part builds of v0.11.2 and Springbock (MinMax ranges, constants fitted afterwards) and a second Springbock file (MinMax); 33-step graphs share calibration inputs, while the 25-step graph runs its own FP32 rollout and omits unused `action_t`. Driver monitoring builds use EMA over shared cabin inputs.
 
 Each distinct driving graph runs its own FP32 evaluation rollout so FP16 and DX-M1 compare on identical history inputs: the 33-step replay feeds the first two action-head outputs into the next `action_t`, while the 25-step graph implements L2 normalization via LayerNorm over `[x, -x]` scaled by `1/sqrt(512)` (keeping the first half). Across all models, minimum cosine between the FP32-promoted original graph and the prepared graph exceeded `0.9999` over the 30 frames.
-
-## Springbock MinMax-300 closed-loop replay (`springbock_minmax300.dxnn`)
-
-Kia EV6 frames 0-199 (10.0 s @ 20 Hz), self-fed INT8 `hidden_state` and `action` without FP32 resets:
-
-| Metric (frames 140-199) | Value |
-|---|---|
-| E2E latency (`dx_closed_loop`, 200 frames) | min 11.31 ms, med 11.97 ms, mean 12.17 ms, p95 13.78 ms (82.15 Hz) |
-| Finite outputs | 200 / 200 |
-| Raw `[60, 2580]` cosine vs closed-loop FP32 | 0.99401 |
-| Frame 199 raw cosine | 0.99406 |
-| `plan` / `lead` / `lane_lines` cosine | 0.99711 / 0.99806 / 0.97257 |
-| 0-3 s plan MAE | 0.673 m x / 0.065 m y |
-| Ego velocity (`t = 0`) | 12.71 vs 12.75 m/s FP32 (0.736 m/s MAE) |
-| `lane_lines` / `road_edges` y MAE | 0.569 m / 0.720 m |
-
-`driving_springbock_iqr300.dxnn` 200-frame closed-loop timing: min 11.35 ms, med 11.79 ms, mean 12.02 ms, p95 13.75 ms (83.17 Hz).

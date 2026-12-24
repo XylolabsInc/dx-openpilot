@@ -137,14 +137,14 @@ to `run.sh`.
 
 ## Models
 
-> **Known issue (2026-12-24): do not rely on the speed output of the driving builds.** In our card simulation v0.11.2 is off by up to 8.4 m/s (0.4 to 2.6 m/s RMS per drive, 17 drives), Cheddar by up to 21 m/s, Smoked Cheddar and Springbock by up to 15 m/s (2 routes). Their EV6 cosine of 0.991 to 0.997 hides this.
+> **Known issue (2026-12-24): do not rely on the speed output of the driving builds.** In our card simulation v0.11.2 is off by up to 8.4 m/s (0.4 to 2.6 m/s RMS per drive, 17 drives), Springbock by up to 7.2 m/s (0.5 to 1.4 m/s RMS, 19 drives), Cheddar by up to 21 m/s, and Smoked Cheddar and the MinMax-300 files by up to 15 m/s (2 routes). Their EV6 cosine of 0.991 to 0.999 hides this.
 
-Rows are named by the `driving_supercombo.onnx` or `dmonitoring_model.onnx` they compile. Springbock and Scarab ship the Crumbly Cheddar driving graph, and Fairy Tale ships Cheddar's. Cinque v3, Mountain Dew, MD v3, Flip Flop, Light-speed 2, Fairy Tale and Springbock changed only openpilot's Big Driving model (`big_driving_tinygrad.pkl`), which DX-M1 does not run; the Light-speed 2 binary is the v0.11.2 graph that those five codenames shipped.
+Rows are named by the `driving_supercombo.onnx` or `dmonitoring_model.onnx` they compile. Springbock and Scarab ship the Crumbly Cheddar driving graph, and Fairy Tale ships Cheddar's. Cinque v3, Mountain Dew, MD v3, Flip Flop, Light-speed 2, Fairy Tale and Springbock changed only openpilot's Big Driving model (`big_driving_tinygrad.pkl`), which DX-M1 does not run; the Light-speed 2 binary is the v0.11.2 graph that those five codenames shipped. The Springbock file is an INT8, two-part build, although its name says `iqr300`; use it, not the MinMax-300 file.
 
 | Model graph (codename) | Task | ONNX date | ONNX commit | DXNN | Single FPS | Async FPS | EV6 cosine |
 |---|---|---|---:|---|---:|---:|---:|
-| Crumbly Cheddar (Springbock), **speed output unreliable** | Driving | 2026-11-25 | [`c162fdcc02`](https://github.com/commaai/openpilot/commit/c162fdcc02927c17610716ef47fbd57fc9db0e10) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/springbock/driving_springbock_iqr300.dxnn) | 77.01 | 240.51 | 0.997109 |
-| Crumbly Cheddar (Springbock), **speed output unreliable** | Driving | 2026-11-25 | [`c162fdcc02`](https://github.com/commaai/openpilot/commit/c162fdcc02927c17610716ef47fbd57fc9db0e10) | [MinMax-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/springbock/springbock_minmax300.dxnn) | 83.46 | 240.55 | 0.997062 |
+| Crumbly Cheddar (Springbock, Scarab), **speed error up to 7.2 m/s** | Driving | 2026-11-25 | [`c162fdcc02`](https://github.com/commaai/openpilot/commit/c162fdcc02927c17610716ef47fbd57fc9db0e10) | [INT8, two-part](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/springbock/driving_springbock_iqr300.dxnn) | 105.54 | - | 0.999410 |
+| Crumbly Cheddar (Springbock), **speed output unreliable** | Driving | 2026-11-25 | [`c162fdcc02`](https://github.com/commaai/openpilot/commit/c162fdcc02927c17610716ef47fbd57fc9db0e10) | [MinMax-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/springbock/springbock_minmax300.dxnn) | - | - | - |
 | Smoked Cheddar, **speed output unreliable** | Driving | 2026-11-24 | [`e170f08049`](https://github.com/commaai/openpilot/commit/e170f08049b4d91f595a0a11378b0cf030f3afb1) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/smoked-cheddar/driving_smoked-cheddar_iqr300.dxnn) | 83.59 | 240.44 | 0.997175 |
 | Cheddar (Fairy Tale), **speed output unreliable** | Driving | 2026-11-17 | [`b3ab22efe1`](https://github.com/commaai/openpilot/commit/b3ab22efe1) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/fairy-tale/driving_fairy-tale_iqr300.dxnn) | 83.19 | 240.86 | 0.991358 |
 | v0.11.2 `65a08adc` (Light-speed 2 and four earlier codenames), **speed error up to 8.4 m/s** | Driving | 2026-09-14 | [`64f9b47b6e`](https://github.com/commaai/openpilot/commit/64f9b47b6e) | [INT8, two-part](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/light-speed-2/driving_light-speed-2_int8x2.dxnn) | 134.07 | 332.53 | 0.996608 |
@@ -153,13 +153,13 @@ Rows are named by the `driving_supercombo.onnx` or `dmonitoring_model.onnx` they
 | Le Mans GT3 | Monitoring | 2026-02-26 | [`04dcdf46bc`](https://github.com/commaai/openpilot/commit/04dcdf46bc7c3d84f8a20f6e81cfb5b38dab8689) | [EMA-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/dmonitoring/le-mans-gt3/dmonitoring_le-mans-gt3_ema300.dxnn) | 78.57 | 124.62 | 0.988466 |
 
 FPS and EV6 cosine come from DEEPX DX-RT 3.5.0 on the stock 2.7.0 driver (2026-12-13),
-for v0.11.2 from `dx-open-runtime` on `dxm1-open` 3.2.3 and firmware 2.8.1 (2026-12-24);
+for v0.11.2 and Springbock from `dx-open-runtime` on `dxm1-open` 3.2.3 and firmware 2.8.1 (2026-12-24);
 [BENCHMARKS.md](BENCHMARKS.md) has the method, latency, memory and the
-v0.11.2 graph's accuracy.
+accuracy of the two-part builds.
 
 ## DX-RT vs dx-open-runtime
 
-The same two files on one card and host (firmware 2.7.6), frame 0 repeated 100
+The same file on one card and host (firmware 2.7.6), frame 0 repeated 100
 times after 10 warmups, outputs bit-exact over 30 replay frames, 2026-12-14:
 
 <picture>
@@ -169,21 +169,17 @@ times after 10 warmups, outputs bit-exact over 30 replay frames, 2026-12-14:
 
 | DXNN | DX-RT 3.5.0 Python, driver 2.7.0 | dx-open-runtime C++, `dxm1-open` 3.0.0 | Ratio |
 |---|---:|---:|---:|
-| Crumbly Cheddar (Springbock) IQR-300 | 12.582 ms / 79.48 FPS | 10.456 ms / 95.64 FPS | 1.20x |
 | Super Leicht 2 EMA-300 | 12.571 ms / 79.55 FPS | 10.157 ms / 98.46 FPS | 1.24x |
 
-NPU time is the same on both stacks (6.985 ms and 1.314 ms). The gain is host
+NPU time is the same on both stacks (1.314 ms). The gain is host
 time: input packing, DMA submission and the driver's execution path.
 
-With all three cores busy the NPU sets the rate and the two runtimes are level.
-Both ran on `dxm1-open` 3.2.2 with inputs already in NPU layout, three
-alternating rounds on 2026-12-22. v0.11.2 ran on `dx-open-runtime` on 2026-12-24,
-with `dxm1-open` 3.2.3 and firmware 2.8.1:
+With all three cores busy, `dx-open-runtime` on `dxm1-open` 3.2.3 and firmware
+2.8.1 (2026-12-24, inputs already in NPU layout):
 
-| DXNN | DX-RT 3.5.1 `dxrun -t 5 -b` | dx-open-runtime, 6 in flight | Ratio |
-|---|---:|---:|---:|
-| Crumbly Cheddar (Springbock) IQR-300 | 243.00-243.19 FPS | 242.18-242.38 FPS | 1.00x |
-| v0.11.2 INT8, two-part | - | 332.38-332.56 FPS | - |
+| DXNN | dx-open-runtime, 6 in flight |
+|---|---:|
+| v0.11.2 INT8, two-part | 332.38-332.56 FPS |
 
 More rows: [npu-benchmarks](https://github.com/XylolabsInc/npu-benchmarks/blob/main/docs/stock-vs-ours.md#deepx-dx-m1).
 

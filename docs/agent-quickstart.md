@@ -68,19 +68,19 @@ git clone --branch v0.7.0 --depth 1 https://github.com/XylolabsInc/dx-open-runti
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-Smoke test, no card. Download the default model (Springbock IQR-300, 92 MiB),
+Smoke test, no card. Download the default model (Springbock INT8, two-part, 93 MiB),
 check its SHA-256, then list its tensors:
 
 ```sh
 sha256sum "$(./scripts/run.sh --download-only)" | cut -d' ' -f1
-# c5aa414cacd53b63278b3409acb18a05eadd0b2c1c798be9c253e3cdfee9ca90
+# 2df09e6e1bb9f1463dc5641eddbea0210f11caaea2fdcc62ad69086cab5f44b7
 ./scripts/run.sh --inspect
 ```
 
 `--inspect` prints:
 
 ```text
-npu=1 cpu=0 commands=1462
+npu=1 cpu=0 commands=1548
 input desire_hist FLOAT32 shape=1x33x8 bytes=1056
 input feat_hist FLOAT32 shape=1x32x1x512 bytes=65536
 input traffic_convention FLOAT32 shape=1x2 bytes=8
