@@ -15,7 +15,7 @@ Rows are named by the ONNX graph they compile; the codename in brackets is the o
 | Crumbly Cheddar (Springbock) | MinMax-300 | 420 | 152.90 | 6.995 | 11.952 | 83.46 | 240.55 | 0.997062 | 0.0714 | - |
 | Smoked Cheddar, **speed output unreliable** | IQR-300 | 420 | 152.90 | 6.994 | 11.933 | 83.59 | 240.44 | 0.997175 | 0.0682 | - |
 | Cheddar (Fairy Tale), **speed output unreliable** | IQR-300 | 420 | 152.90 | 6.994 | 11.990 | 83.19 | 240.86 | 0.991358 | 0.1181 | - |
-| v0.11.2 `65a08adc` (Light-speed 2), **speed error up to 8.4 m/s** | INT8, two-part | - | - | 5.685 | 7.459 | 134.07 | - | 0.996608 | 0.0450 | - |
+| v0.11.2 `65a08adc` (Light-speed 2), **speed error up to 8.4 m/s** | INT8, two-part | - | - | 5.685 | 7.459 | 134.07 | 332.53 | 0.996608 | 0.0450 | - |
 | Super Leicht 2 | EMA-300 | 248 | 162.14 | 1.314 | 12.983 | 76.76 | 130.20 | 0.991424 | - | 1.28 |
 | Super Leicht | EMA-300 | 248 | 162.14 | 1.314 | 13.155 | 75.82 | 133.09 | 0.991083 | - | 2.33 |
 | Le Mans GT3 | EMA-300 | 222 | 161.88 | 1.283 | 12.700 | 78.57 | 124.62 | 0.988466 | - | 1.30 |

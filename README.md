@@ -147,7 +147,7 @@ Rows are named by the `driving_supercombo.onnx` or `dmonitoring_model.onnx` they
 | Crumbly Cheddar (Springbock), **speed output unreliable** | Driving | 2026-11-25 | [`c162fdcc02`](https://github.com/commaai/openpilot/commit/c162fdcc02927c17610716ef47fbd57fc9db0e10) | [MinMax-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/springbock/springbock_minmax300.dxnn) | 83.46 | 240.55 | 0.997062 |
 | Smoked Cheddar, **speed output unreliable** | Driving | 2026-11-24 | [`e170f08049`](https://github.com/commaai/openpilot/commit/e170f08049b4d91f595a0a11378b0cf030f3afb1) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/smoked-cheddar/driving_smoked-cheddar_iqr300.dxnn) | 83.59 | 240.44 | 0.997175 |
 | Cheddar (Fairy Tale), **speed output unreliable** | Driving | 2026-11-17 | [`b3ab22efe1`](https://github.com/commaai/openpilot/commit/b3ab22efe1) | [IQR-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/fairy-tale/driving_fairy-tale_iqr300.dxnn) | 83.19 | 240.86 | 0.991358 |
-| v0.11.2 `65a08adc` (Light-speed 2 and four earlier codenames), **speed error up to 8.4 m/s** | Driving | 2026-09-14 | [`64f9b47b6e`](https://github.com/commaai/openpilot/commit/64f9b47b6e) | [INT8, two-part](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/light-speed-2/driving_light-speed-2_int8x2.dxnn) | 134.07 | - | 0.996608 |
+| v0.11.2 `65a08adc` (Light-speed 2 and four earlier codenames), **speed error up to 8.4 m/s** | Driving | 2026-09-14 | [`64f9b47b6e`](https://github.com/commaai/openpilot/commit/64f9b47b6e) | [INT8, two-part](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/light-speed-2/driving_light-speed-2_int8x2.dxnn) | 134.07 | 332.53 | 0.996608 |
 | Super Leicht 2 | Monitoring | 2026-11-15 | [`f14f4ca608`](https://github.com/commaai/openpilot/commit/f14f4ca60869cbef5cc3717e0055738917f0d6e9) | [EMA-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/dmonitoring/super-leicht-2/dmonitoring_super-leicht-2_ema300.dxnn) | 76.76 | 130.20 | 0.991424 |
 | Super Leicht | Monitoring | 2026-09-18 | [`5ae0da0e46`](https://github.com/commaai/openpilot/commit/5ae0da0e465a21cb32b07eac0a987c24b2b7945e) | [EMA-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/dmonitoring/super-leicht/dmonitoring_super-leicht_ema300.dxnn) | 75.82 | 133.09 | 0.991083 |
 | Le Mans GT3 | Monitoring | 2026-02-26 | [`04dcdf46bc`](https://github.com/commaai/openpilot/commit/04dcdf46bc7c3d84f8a20f6e81cfb5b38dab8689) | [EMA-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/dmonitoring/le-mans-gt3/dmonitoring_le-mans-gt3_ema300.dxnn) | 78.57 | 124.62 | 0.988466 |
@@ -177,11 +177,13 @@ time: input packing, DMA submission and the driver's execution path.
 
 With all three cores busy the NPU sets the rate and the two runtimes are level.
 Both ran on `dxm1-open` 3.2.2 with inputs already in NPU layout, three
-alternating rounds on 2026-12-22:
+alternating rounds on 2026-12-22. v0.11.2 ran on `dx-open-runtime` on 2026-12-24,
+with `dxm1-open` 3.2.3 and firmware 2.8.1:
 
 | DXNN | DX-RT 3.5.1 `dxrun -t 5 -b` | dx-open-runtime, 6 in flight | Ratio |
 |---|---:|---:|---:|
 | Crumbly Cheddar (Springbock) IQR-300 | 243.00-243.19 FPS | 242.18-242.38 FPS | 1.00x |
+| v0.11.2 INT8, two-part | - | 332.38-332.56 FPS | - |
 
 More rows: [npu-benchmarks](https://github.com/XylolabsInc/npu-benchmarks/blob/main/docs/stock-vs-ours.md#deepx-dx-m1).
 
