@@ -60,21 +60,51 @@ case "$BACKEND" in
     *) echo "Unknown --backend '$BACKEND' (expected auto, open, or dxrt)." >&2; exit 2 ;;
 esac
 
+fetch() {  # fetch REPO_PATH DEST
+    local url="https://huggingface.co/$REPO/resolve/main/$1"
+    echo "Downloading $url -> $2" >&2
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL "$url" -o "$2.tmp" && mv "$2.tmp" "$2" || { rm -f "$2.tmp"; return 1; }
+    elif command -v hf >/dev/null 2>&1; then
+        hf download "$REPO" "$1" --local-dir "$CACHE_ROOT/${REPO//\//__}" >&2
+    else
+        echo "Install curl or huggingface_hub, or pass --model PATH." >&2
+        return 1
+    fi
+}
+
+cache_state() {  # same | different | unlisted | offline: the cached model against the MANIFEST.json of the Hugging Face repo
+    local manifest="$CACHE_ROOT/${REPO//\//__}/MANIFEST.json"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL --max-time 20 "https://huggingface.co/$REPO/resolve/main/MANIFEST.json" -o "$manifest.tmp" 2>/dev/null \
+            && mv "$manifest.tmp" "$manifest" || { rm -f "$manifest.tmp"; echo offline; return; }
+    else
+        hf download "$REPO" MANIFEST.json --local-dir "${manifest%/*}" >/dev/null 2>&1 || { echo offline; return; }
+    fi
+    python3 - "$manifest" "$HF_FILE" "$MODEL_PATH" <<'PY' 2>/dev/null || echo unlisted
+import hashlib, json, sys
+manifest, name, path = sys.argv[1:]
+want = [a["sha256"] for a in json.load(open(manifest))["artifacts"] if a["filename"] == name]
+have = hashlib.sha256(open(path, "rb").read()).hexdigest()
+print("unlisted" if not want else "same" if have in want else "different")
+PY
+}
+
 if [[ -z "$MODEL_PATH" ]]; then
     MODEL_PATH="$CACHE_ROOT/${REPO//\//__}/$HF_FILE"
+    mkdir -p "$(dirname "$MODEL_PATH")"
     if [[ ! -f "$MODEL_PATH" ]]; then
-        mkdir -p "$(dirname "$MODEL_PATH")"
-        URL="https://huggingface.co/$REPO/resolve/main/$HF_FILE"
-        echo "Downloading $URL -> $MODEL_PATH" >&2
-        if command -v curl >/dev/null 2>&1; then
-            curl -fsSL "$URL" -o "$MODEL_PATH.tmp"
-            mv "$MODEL_PATH.tmp" "$MODEL_PATH"
-        elif command -v hf >/dev/null 2>&1; then
-            hf download "$REPO" "$HF_FILE" --local-dir "$CACHE_ROOT/${REPO//\//__}"
-        else
-            echo "Install curl or huggingface_hub, or pass --model PATH." >&2
-            exit 1
-        fi
+        fetch "$HF_FILE" "$MODEL_PATH" || exit 1
+    else
+        case "$(cache_state)" in
+            same) ;;
+            different)
+                echo "The cached model is not the published file any more." >&2
+                fetch "$HF_FILE" "$MODEL_PATH" || { echo "Download failed; the outdated file stays in $MODEL_PATH." >&2; exit 1; }
+                ;;
+            offline) echo "Warning: no MANIFEST.json from $REPO (offline?). Using the cached $MODEL_PATH unchecked." >&2 ;;
+            *) echo "Warning: no SHA-256 for $HF_FILE in the MANIFEST.json of $REPO. Using the cached $MODEL_PATH unchecked." >&2 ;;
+        esac
     fi
 fi
 

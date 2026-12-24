@@ -125,6 +125,6 @@ Common failures:
 Outputs:
 
 - `.venv/`: the Python environment. With `--dxroot DIR`, `install.sh` builds `dx_eval_runner` and `dx_closed_loop` (needs `g++` and a DX-RT SDK) into `~/.local/bin` (`--prefix DIR` moves them).
-- `~/.cache/dx-openpilot/Xylolabs__openpilot-DEEPX/<file>`: downloaded `.dxnn` files (`--cache-dir DIR` or `DX_OPENPILOT_CACHE` moves them).
+- `~/.cache/dx-openpilot/Xylolabs__openpilot-DEEPX/<file>`: downloaded `.dxnn` files (`--cache-dir DIR` or `DX_OPENPILOT_CACHE` moves them); `run.sh` fetches one again when its SHA-256 is no longer the published one.
 - `raw/` and `prepared/`: upstream and DX-M1-ready ONNX. `ev6/`, `ev6.npz` and `inputs/`: the recorded segment, the reference outputs and one `<tensor>_<frame>.bin` per input and frame.
 - `outputs/`: replay results as `outputs_<frame>.bin`, which `score_accuracy.py` reads. `compiled/`: `.dxnn` files from `compile_dxnn.py`.
