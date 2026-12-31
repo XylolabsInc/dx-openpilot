@@ -37,7 +37,7 @@ These steps are for Ubuntu or Debian on x86-64 with Python 3.12 or newer and a C
 
 ```sh
 sudo apt update && sudo apt install -y curl git python3-venv
-curl -fsSL https://raw.githubusercontent.com/XylolabsInc/dx-open-runtime/main/scripts/install.sh | bash -s -- --prebuilt
+curl -fsSL https://raw.githubusercontent.com/XylolabsInc/xylo-npu-runtime/main/scripts/install.sh | bash -s -- --prebuilt
 export PATH="$HOME/.local/bin:$PATH"
 
 git clone --branch v0.2.0 --depth 1 https://github.com/XylolabsInc/dx-openpilot.git
