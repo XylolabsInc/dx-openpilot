@@ -59,7 +59,7 @@ uv pip install --python .venv/bin/python numpy==2.5.5 onnx==1.24.0 onnxruntime==
 ```
 
 `dx_open_rt` comes from
-[dx-open-runtime](https://github.com/XylolabsInc/xylo-npu-runtime). On Linux
+[xylo-npu-runtime](https://github.com/XylolabsInc/xylo-npu-runtime). On Linux
 x86_64 its v0.7.0 release binaries install without Rust:
 
 ```sh
