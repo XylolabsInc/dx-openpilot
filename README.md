@@ -162,6 +162,8 @@ accuracy of the two-part builds.
 The same file on one card and host (firmware 2.7.6), frame 0 repeated 100
 times after 10 warmups, outputs bit-exact over 30 replay frames, 2026-12-14:
 
+These FPS figures are the model graph alone, which runs on the NPU; camera warp, input preparation and output decoding run on the host CPU and are not included.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/stock-vs-ours-openpilot-dark.png">
   <img src="assets/stock-vs-ours-openpilot-light.png" alt="openpilot single-stream and 3-core FPS on DEEPX DX-M1, DX-RT vs dx-open-runtime on the same DXNN" width="100%">

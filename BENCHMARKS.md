@@ -3,6 +3,8 @@
 
 # openpilot on DEEPX DX-M1
 
+These FPS figures are the model graph alone, which runs on the NPU; camera warp, input preparation and output decoding run on the host CPU and are not included.
+
 Measured on 2026-12-13 on DEEPX DX-M1 (PCIe Gen3 x4) with DX-RT 3.5.0, driver 2.7.0, and firmware 2.7.6, on an AMD Ryzen 5 9600X host. DX-COM 2.5.1 compiled each INT8 graph at `opt_level=1` into one NPU group with zero CPU fallback.
 
 > **Known issue (2026-12-24): do not rely on the speed output of the driving builds.** In our card simulation v0.11.2 is off by up to 8.4 m/s (0.4 to 2.6 m/s RMS per drive, 17 drives), Springbock and Smoked Cheddar by up to 7.2 m/s (0.5 to 1.4 m/s RMS, 19 drives), Cheddar by up to 4.6 m/s (0.3 to 1.1, same drives), and the MinMax-300 files by up to 15 m/s (2 routes). Their EV6 cosine of 0.997 to 0.999 hides this.
