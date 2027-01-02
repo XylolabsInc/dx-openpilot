@@ -13,7 +13,7 @@ Guide for automated agents working in `dx-openpilot`.
 - `score_accuracy.py`: compares DX-M1 replay outputs against original FP16 ONNX Runtime outputs (cosine, lateral MAE, head angle MAE).
 - `dx_eval_runner.cpp`, `dx_closed_loop.cpp`: multi-input DX-RT C++ replay and 20 Hz closed-loop runners.
 - `scripts/install.sh`, `scripts/run.sh`: Python venv + optional C++ runner setup, and `.dxnn` download/inspect/replay wrapper.
-- `MANIFEST.json`, `BENCHMARKS.md`: model commit hashes, SHA-256 digests, and EV6 replay measurements.
+- `MANIFEST.json`: model commit hashes and SHA-256 digests (EV6 replay measurements are in [xylo-npu-runtime/docs/performance.md](https://github.com/XylolabsInc/xylo-npu-runtime/blob/main/docs/performance.md#openpilot-on-deepx-dx-m1)).
 
 ## Standard commands
 
@@ -29,5 +29,5 @@ for f in scripts/install.sh scripts/run.sh; do bash -n "$f"; done
 - Verify syntax (`py_compile`, `bash -n`) after script edits before committing.
 - Prefer `dx_open_rt` from `dx-open-runtime` (`--backend open`) for open-stack replay; use `dx_eval_runner` (`--backend dxrt`) only when matching vendor `libdxrt.so`.
 - Check `fuser /dev/dxrt0` before launching a hardware replay; only one process may hold `/dev/dxrt0` at a time.
-- Keep `MANIFEST.json` SHA-256 digests and `BENCHMARKS.md` numbers aligned with published artifacts in `Xylolabs/openpilot-DEEPX`.
+- Keep `MANIFEST.json` SHA-256 digests and [performance.md](https://github.com/XylolabsInc/xylo-npu-runtime/blob/main/docs/performance.md#openpilot-on-deepx-dx-m1) numbers aligned with published artifacts in `Xylolabs/openpilot-DEEPX`.
 - Sign commits (`git commit -S`) and keep the DEEPX trademark notice in `README.md`.

@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-555555" alt="Apache-2.0 license"></a>
   <img src="https://img.shields.io/badge/language-Python-007ec6" alt="Language Python">
   <a href="https://huggingface.co/collections/Xylolabs/openpilot-6b10e03f57307b60fc128f39"><img src="https://img.shields.io/badge/Hugging%20Face-collection-ffbf00" alt="Hugging Face collection"></a>
-  <a href="docs/agent-quickstart.md"><img src="https://img.shields.io/badge/docs-read-007ec6" alt="Documentation"></a>
+  <a href="https://github.com/XylolabsInc/xylo-npu-runtime/blob/main/docs/README.md"><img src="https://img.shields.io/badge/docs-read-007ec6" alt="Documentation"></a>
 </p>
 
 Scripts that prepare openpilot's driving and driver-monitoring models for the
@@ -23,17 +23,14 @@ frames on the card and score the outputs against the original FP16 model.
 The compiled models are on Hugging Face at
 [Xylolabs/openpilot-DEEPX](https://huggingface.co/Xylolabs/openpilot-DEEPX).
 
-## Quickstart with agents
+> **Known issue (2026-12-24): do not rely on the speed output of the driving builds.** In our card simulation v0.11.2 is off by up to 8.4 m/s (0.4 to 2.6 m/s RMS per drive, 17 drives), Springbock and Smoked Cheddar by up to 7.2 m/s (0.5 to 1.4 m/s RMS, 19 drives), Cheddar by up to 4.6 m/s (0.3 to 1.1, same drives), and the MinMax-300 files by up to 15 m/s (2 routes). Their EV6 cosine of 0.997 to 0.999 hides this.
 
-Give your coding agent this prompt:
+## Install
 
-```text
-Set up https://github.com/XylolabsInc/dx-openpilot by following its docs/agent-quickstart.md
-```
-
-## Slowstart for humans
-
-These steps are for Ubuntu or Debian on x86-64 with Python 3.12 or newer and a CPU with AVX2 and FMA. They install the DX-M1 runtime and the Python packages, then download our compiled driving model (92 MiB) and list its inputs and outputs. No card is needed yet:
+Requires Ubuntu or Debian on Linux x86-64 with Python 3.12 or newer and a CPU
+with AVX2 and FMA. Install `dx_open_rt`, set up the Python environment, and
+inspect the default driving model (Springbock INT8, two-part, 93 MiB; no card
+needed):
 
 ```sh
 sudo apt update && sudo apt install -y curl git python3-venv
@@ -46,149 +43,45 @@ cd dx-openpilot
 ./scripts/run.sh --inspect
 ```
 
-```text
-npu=1 cpu=0 commands=1462
-input desire_hist FLOAT32 shape=1x33x8 bytes=1056
-input feat_hist FLOAT32 shape=1x32x1x512 bytes=65536
-input traffic_convention FLOAT32 shape=1x2 bytes=8
-input action_t FLOAT32 shape=1x2 bytes=8
-input imgs FLOAT32 shape=1x24x128x256 bytes=3145728
-output outputs FLOAT32 shape=1x2580 bytes=10320
-```
-
-With a DX-M1 and [dx-open-driver](https://github.com/XylolabsInc/dx-open-driver), go on to [Replay recorded frames](#replay-recorded-frames): it feeds a recorded drive to the card and scores the result. [Compile a model](#compile-a-model) builds your own `.dxnn`. [BENCHMARKS.md](BENCHMARKS.md) has the measurement method.
-
-## Replay recorded frames
-
-Replay needs input frames made from the upstream ONNX model and a recorded
-drive. Activate the environment and download Springbock's ONNX, which matches
-the default `.dxnn`:
+To install pinned Python packages with `uv` before running `./scripts/install.sh`
+(which then keeps them and byte-compiles the four scripts):
 
 ```sh
-source .venv/bin/activate
-mkdir -p raw
-curl -fL -o raw/driving_supercombo.onnx \
-  https://media.githubusercontent.com/media/commaai/openpilot/83fa09bf8b2979aed56d5e638e4a0d2d3c0aadb8/openpilot/selfdrive/modeld/models/driving_supercombo.onnx
-python3 prepare_models.py --src-dir raw --out-dir prepared
+uv venv .venv
+uv pip install --python .venv/bin/python numpy==2.5.5 onnx==1.24.0 onnxruntime==1.32.0 \
+  av==19.1.0 opencv-python-headless==5.1.0.95 huggingface-hub==2.8.0
+./scripts/install.sh
 ```
 
-`build_comma_datasets.py` reads directories that each hold one comma 3X
-segment: `fcamera.hevc` and `ecamera.hevc` for driving, `dcamera.hevc` for
-monitoring. The segments we used ([BENCHMARKS.md](BENCHMARKS.md#calibration-and-evaluation))
-are on comma's public CI storage. Download the held-out Kia EV6 segment and
-turn 30 of its frames into inputs:
+`./scripts/install.sh` also accepts `--venv DIR` (default `.venv`), `--dxroot DIR`
+(optional DEEPX DX-RT SDK root + `g++` to build `dx_eval_runner` and
+`dx_closed_loop`), and `--prefix DIR` (default `~/.local`).
 
-```sh
-base=https://commadataci.blob.core.windows.net/openpilotci
-mkdir -p ev6
-for f in fcamera.hevc ecamera.hevc; do
-  curl -fL -o "ev6/$f" "$base/d545129f3ca90f28/2022-11-07--20-43-08/3/$f"
-done
-python3 build_comma_datasets.py --route-dir ev6 \
-  --dxm1-onnx prepared/driving_supercombo_dxm1.onnx --orig-fp16-onnx raw/driving_supercombo.onnx \
-  --n-frames 209 --start 150 --stop 210 --step 2 --out-npz ev6.npz --input-dir inputs
-```
+## Replay and compile
 
-Replay them on the card and score them:
+- Download and verify the default `.dxnn` without running it:
+  `sha256sum "$(./scripts/run.sh --download-only)"` (expected SHA-256:
+  `2df09e6e1bb9f1463dc5641eddbea0210f11caaea2fdcc62ad69086cab5f44b7`).
+- `./scripts/run.sh` caches models in `~/.cache/dx-openpilot` (`--cache-dir DIR`
+  or `DX_OPENPILOT_CACHE` overrides it, and re-downloads when the SHA-256 no
+  longer matches `MANIFEST.json`). Pass `--backend open` (`dx_open_rt`) or
+  `--backend dxrt` (`dx_eval_runner`), `--model FILE.dxnn` for a local build,
+  `--file PATH` for another Hugging Face file, and `--bench N` to time `N` runs.
+- Replay on a DX-M1 (only one process can use `/dev/dxrt0` at a time; check
+  with `sudo fuser /dev/dxrt0`): prepare upstream ONNX graphs with
+  `prepare_models.py`, decode comma 3X `.hevc` segments with
+  `build_comma_datasets.py --input-dir inputs`, run
+  `./scripts/run.sh --inputs inputs --frames 30 --outputs outputs`, and compare
+  against FP16/FP32 with `score_accuracy.py`.
+- Compile with `compile_dxnn.py` (requires DEEPX DX-COM 2.5.1 `dx_com` and
+  PyTorch separately; `--method iqr` for driving, `--method ema` for
+  `--model-type dmonitoring`).
 
-```sh
-./scripts/run.sh --inputs inputs --frames 30 --outputs outputs
-python3 score_accuracy.py --model-type driving --orig-onnx raw/driving_supercombo.onnx \
-  --eval-npz ev6.npz --dx-out-dir outputs
-```
+## Documentation
 
-`score_accuracy.py` compares the card's outputs with FP16 and FP32 ONNX
-Runtime. It prints cosine similarity, plus plan and lane errors in meters for
-driving models or face-orientation error for monitoring models. Add
-`--bench 100` to the `run.sh` line to time 100 runs, or `--model FILE.dxnn`
-to replay your own build. Only one process can use the card at a time.
-
-## Compile a model
-
-With DX-COM installed, download the three calibration segments, build a
-300-frame calibration set and compile:
-
-```sh
-base=https://commadataci.blob.core.windows.net/openpilotci
-for pair in tesla:aebd8f1d4ea16066/000002d8--5850d3ea5c/2 \
-            rivian:bc095dc92e101734/000000db--ee9fe46e57/1 \
-            ram:17fc16d840fe9d21/2023-04-26--13-28-44/5; do
-  mkdir -p "${pair%%:*}"
-  for f in fcamera.hevc ecamera.hevc; do
-    curl -fL -o "${pair%%:*}/$f" "$base/${pair#*:}/$f"
-  done
-done
-python3 build_comma_datasets.py --route-dir tesla rivian ram \
-  --dxm1-onnx prepared/driving_supercombo_dxm1.onnx --out-npz calib.npz
-python3 compile_dxnn.py --model-type driving --onnx prepared/driving_supercombo_dxm1.onnx \
-  --calib-npz calib.npz --method iqr --opt-level 1 --out-dir compiled
-```
-
-For driver monitoring, download `dmonitoring_model.onnx` into `raw/` (Super
-Leicht 2 is at
-`https://media.githubusercontent.com/media/commaai/openpilot/f14f4ca60869cbef5cc3717e0055738917f0d6e9/openpilot/selfdrive/modeld/models/dmonitoring_model.onnx`),
-fetch `dcamera.hevc` instead of the two road cameras, and rerun
-`prepare_models.py`. Then pass `--model-type dmonitoring` to
-`build_comma_datasets.py`, `compile_dxnn.py` and `score_accuracy.py`, use
-`prepared/dmonitoring_model_dxm1.onnx` as the ONNX input, and add
-`--method ema` for `compile_dxnn.py`. To replay a published monitoring model,
-pass `--file dmonitoring/super-leicht-2/dmonitoring_super-leicht-2_ema300.dxnn`
-to `run.sh`.
-
-## Models
-
-> **Known issue (2026-12-24): do not rely on the speed output of the driving builds.** In our card simulation v0.11.2 is off by up to 8.4 m/s (0.4 to 2.6 m/s RMS per drive, 17 drives), Springbock and Smoked Cheddar by up to 7.2 m/s (0.5 to 1.4 m/s RMS, 19 drives), Cheddar by up to 4.6 m/s (0.3 to 1.1, same drives), and the MinMax-300 files by up to 15 m/s (2 routes). Their EV6 cosine of 0.997 to 0.999 hides this.
-
-Rows are named by the `driving_supercombo.onnx` or `dmonitoring_model.onnx` they compile. Springbock and Scarab ship the Crumbly Cheddar driving graph, and Fairy Tale ships Cheddar's. Cinque v3, Mountain Dew, MD v3, Flip Flop, Light-speed 2, Fairy Tale and Springbock changed only openpilot's Big Driving model (`big_driving_tinygrad.pkl`), which DX-M1 does not run; the Light-speed 2 binary is the v0.11.2 graph that those five codenames shipped. The Springbock, Smoked Cheddar and Cheddar files are INT8, two-part builds, although their names say `iqr`; use the Springbock file, not its MinMax-300 one.
-
-| Model graph (codename) | Task | ONNX date | ONNX commit | DXNN | Single FPS | Async FPS | EV6 cosine |
-|---|---|---|---:|---|---:|---:|---:|
-| Crumbly Cheddar (Springbock, Scarab), **speed error up to 7.2 m/s** | Driving | 2026-11-25 | [`c162fdcc02`](https://github.com/commaai/openpilot/commit/c162fdcc02927c17610716ef47fbd57fc9db0e10) | [INT8, two-part](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/springbock/driving_springbock_iqr300.dxnn) | 105.54 | - | 0.999410 |
-| Crumbly Cheddar (Springbock), **speed output unreliable** | Driving | 2026-11-25 | [`c162fdcc02`](https://github.com/commaai/openpilot/commit/c162fdcc02927c17610716ef47fbd57fc9db0e10) | [MinMax-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/springbock/springbock_minmax300.dxnn) | - | - | - |
-| Smoked Cheddar, **speed error up to 7.2 m/s** | Driving | 2026-11-24 | [`e170f08049`](https://github.com/commaai/openpilot/commit/e170f08049b4d91f595a0a11378b0cf030f3afb1) | [INT8, two-part](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/smoked-cheddar/driving_smoked-cheddar_iqr300.dxnn) | 105.66 | - | 0.999417 |
-| Cheddar (Fairy Tale), **speed error up to 4.6 m/s** | Driving | 2026-11-17 | [`b3ab22efe1`](https://github.com/commaai/openpilot/commit/b3ab22efe1) | [INT8, two-part](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/fairy-tale/driving_fairy-tale_iqr300.dxnn) | 105.46 | - | 0.999450 |
-| v0.11.2 `65a08adc` (Light-speed 2 and four earlier codenames), **speed error up to 8.4 m/s** | Driving | 2026-09-14 | [`64f9b47b6e`](https://github.com/commaai/openpilot/commit/64f9b47b6e) | [INT8, two-part](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/driving/light-speed-2/driving_light-speed-2_int8x2.dxnn) | 134.07 | 332.53 | 0.996608 |
-| Super Leicht 2 | Monitoring | 2026-11-15 | [`f14f4ca608`](https://github.com/commaai/openpilot/commit/f14f4ca60869cbef5cc3717e0055738917f0d6e9) | [EMA-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/dmonitoring/super-leicht-2/dmonitoring_super-leicht-2_ema300.dxnn) | 76.76 | 130.20 | 0.991424 |
-| Super Leicht | Monitoring | 2026-09-18 | [`5ae0da0e46`](https://github.com/commaai/openpilot/commit/5ae0da0e465a21cb32b07eac0a987c24b2b7945e) | [EMA-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/dmonitoring/super-leicht/dmonitoring_super-leicht_ema300.dxnn) | 75.82 | 133.09 | 0.991083 |
-| Le Mans GT3 | Monitoring | 2026-02-26 | [`04dcdf46bc`](https://github.com/commaai/openpilot/commit/04dcdf46bc7c3d84f8a20f6e81cfb5b38dab8689) | [EMA-300](https://huggingface.co/Xylolabs/openpilot-DEEPX/resolve/main/dmonitoring/le-mans-gt3/dmonitoring_le-mans-gt3_ema300.dxnn) | 78.57 | 124.62 | 0.988466 |
-
-FPS and EV6 cosine come from DEEPX DX-RT 3.5.0 on the stock 2.7.0 driver (2026-12-13),
-for the two-part builds from `xylo-npu-runtime` (formerly dx-open-runtime) on `dxm1-open` 3.2.3 and firmware 2.8.1 (2026-12-24, Cheddar 2026-12-26);
-[BENCHMARKS.md](BENCHMARKS.md) has the method, latency, memory and the
-accuracy of the two-part builds.
-
-## DX-RT vs xylo-npu-runtime
-
-The same file on one card and host (firmware 2.7.6), frame 0 repeated 100
-times after 10 warmups, outputs bit-exact over 30 replay frames, 2026-12-14:
-
-These FPS figures are the model graph alone, which runs on the NPU; camera warp, input preparation and output decoding run on the host CPU and are not included.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/stock-vs-ours-openpilot-dark.png">
-  <img src="assets/stock-vs-ours-openpilot-light.png" alt="openpilot single-stream and 3-core FPS on DEEPX DX-M1, DX-RT vs xylo-npu-runtime on the same DXNN" width="100%">
-</picture>
-
-| DXNN | DX-RT 3.5.0 Python, driver 2.7.0 | xylo-npu-runtime C++, `dxm1-open` 3.0.0 | Ratio |
-|---|---:|---:|---:|
-| Super Leicht 2 EMA-300 | 12.571 ms / 79.55 FPS | 10.157 ms / 98.46 FPS | 1.24x |
-
-NPU time is the same on both stacks (1.314 ms). The gain is host
-time: input packing, DMA submission and the driver's execution path.
-
-With all three cores busy, `xylo-npu-runtime` on `dxm1-open` 3.2.3 and firmware
-2.8.1 (2026-12-24, inputs already in NPU layout):
-
-| DXNN | xylo-npu-runtime, 6 in flight |
-|---|---:|
-| v0.11.2 INT8, two-part | 332.38-332.56 FPS |
-
-More rows: [npu-benchmarks](https://github.com/XylolabsInc/npu-benchmarks/blob/main/docs/stock-vs-ours.md#deepx-dx-m1).
-
-## Inputs
-
-- Driving: 24 camera channels normalized as `(pixels - 127.5) / 63.75`, desire/feature histories, and traffic convention. 33-step graphs (Cheddar, Smoked Cheddar, Crumbly Cheddar, Scarab): `[1,33,8]`, `[1,32,1,512]`, `action_t`, output 2580. 25-step graph (v0.11.2 `65a08adc`): `[1,25,8]`, `[1,24,512]`, output 2576.
-- Monitoring: 4x4 space-to-depth luma `[1,16,240,360]` plus `[1,3]` calib; output 553 (Super Leicht/2) or 551 (Le Mans GT3).
+Benchmark results, calibration and evaluation routes, and DX-M1 runtime and
+driver documentation are in the
+[unified runtime documentation](https://github.com/XylolabsInc/xylo-npu-runtime/blob/main/docs/README.md).
 
 ## License
 
